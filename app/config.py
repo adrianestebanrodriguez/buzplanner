@@ -106,7 +106,7 @@ class Settings:
     admin_secret: str = ""
     bre_b_key: str = ""
     database_url: str = ""
-    llm_timeout_seconds: float = 18.0
+    llm_timeout_seconds: float = 30.0
     cors_origins: tuple[str, ...] = ("*",)
     reasoning_token_headroom: int = 3600
     """Tokens extra para modelos de razonamiento (NVIDIA Build) que consumen presupuesto antes de responder."""
@@ -186,7 +186,7 @@ def get_settings() -> Settings:
         admin_secret=(os.getenv("ADMIN_SECRET") or "").strip(),
         bre_b_key=(os.getenv("BRE_B_KEY") or "").strip(),
         database_url=(os.getenv("DATABASE_URL") or "").strip(),
-        llm_timeout_seconds=_env_float("LLM_TIMEOUT_SECONDS", 18.0),
+        llm_timeout_seconds=_env_float("LLM_TIMEOUT_SECONDS", 30.0),
         cors_origins=origins,
     )
 
