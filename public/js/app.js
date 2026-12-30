@@ -1282,6 +1282,7 @@
       const titulo = $('#res-titulo');
       if (titulo) titulo.focus({ preventScroll: true });
     } catch (err) {
+      console.error('Error al cargar el proyecto:', err);
       toast(err instanceof ApiError ? err.message : 'No se pudo cargar el proyecto.', 'error');
       mostrarVista('inicio');
     } finally {
@@ -2092,31 +2093,25 @@
     const estado = $('#export-estado');
     if (estado) estado.textContent = `Generando archivo ${etiqueta}…`;
     anunciar(`Generando archivo ${etiqueta}.`);
-    let url = null;
     try {
-      const res = await api(`/api/proyectos/${encodeURIComponent(state.proyectoId)}/export?formato=${encodeURIComponent(formato)}`, { raw: true });
-      const blob = await res.blob();
-      const nombre = nombreDesdeContentDisposition(res.headers.get('Content-Disposition'), formato);
-      url = URL.createObjectURL(blob);
+      const url = `/api/proyectos/${encodeURIComponent(state.proyectoId)}/export?formato=${encodeURIComponent(formato)}`;
       const enlace = document.createElement('a');
       enlace.href = url;
-      enlace.download = nombre;
+      enlace.download = '';
       enlace.rel = 'noopener';
       enlace.style.display = 'none';
       document.body.append(enlace);
       enlace.click();
       enlace.remove();
-      const tamano = blob.size >= 1024 ? `${formatearNumero(blob.size / 1024, 0)} KB` : `${blob.size} B`;
-      if (estado) estado.textContent = `Listo: ${nombre} (${tamano}). Revisa la carpeta de descargas de tu navegador.`;
+      if (estado) estado.textContent = `Descarga iniciada: ${etiqueta}. Revisa la carpeta de descargas de tu navegador.`;
       toast(`Archivo ${etiqueta} generado.`, 'ok');
-      anunciar(`Descarga de ${nombre} iniciada.`);
+      anunciar(`Descarga de ${etiqueta} iniciada.`);
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : 'No se pudo generar el archivo. Intenta de nuevo.';
       if (estado) estado.textContent = msg;
       toast(msg, 'error');
       anunciar(msg);
     } finally {
-      window.setTimeout(() => { if (url) URL.revokeObjectURL(url); }, 4000);
       state.exportando = null;
       botones.forEach((b) => {
         b.disabled = false;
