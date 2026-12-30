@@ -263,7 +263,7 @@ def investigar_mercado(
         temperature=0.2,
         max_tokens=3200,
         json_mode=True,
-        extra_kwargs={"web_search_options": {}},
+        extra_kwargs_by_prefix={"gemini/": {"web_search_options": {}}},
         deadline=deadline,
     )
     if llm is None:
@@ -283,7 +283,7 @@ def investigar_mercado(
         plantilla.motor = f"{llm.model} (respuesta inválida)"
         return plantilla
 
-    resultado.modo_demo = False
+    resultado.modo_demo = llm.provider == "nvidia_nim"
     resultado.motor = llm.model
     resultado.advertencia = ""
     _fusionar_fuentes(resultado, llm)
@@ -292,7 +292,13 @@ def investigar_mercado(
         resultado.resumen_ejecutivo = (
             f"Mercado de {data.sector} en {data.pais}: ver análisis de TAM/SAM/SOM, competidores y marco regulatorio."
         )
-    if not resultado.fuentes:
+    if llm.provider == "nvidia_nim":
+        resultado.advertencia = (
+            "NVIDIA no tiene Search Grounding. Este análisis de mercado no contiene fuentes web verificadas "
+            "y debe validarse con fuentes primarias antes de usarlo con inversionistas."
+        )
+        resultado.nivel_confianza = "bajo"
+    elif not resultado.fuentes:
         resultado.advertencia = (
             "El modelo no devolvió fuentes con URL verificable; valida las cifras antes de usar el plan con inversionistas."
         )

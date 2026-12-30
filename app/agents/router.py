@@ -92,6 +92,7 @@ def call_llm(
     max_tokens: int = 2000,
     json_mode: bool = True,
     extra_kwargs: dict[str, Any] | None = None,
+    extra_kwargs_by_prefix: dict[str, dict[str, Any]] | None = None,
     deadline: float | None = None,
 ) -> LLMResult | None:
     """Llama al modelo principal de la fase con fallbacks ordenados.
@@ -101,11 +102,14 @@ def call_llm(
     """
     settings = get_settings()
     candidates = settings.candidates_for(role)
-    extra = dict(extra_kwargs or {})
     attempts: list[str] = []
 
     extra_tokens = 0
     for index, model in enumerate(candidates):
+        extra = dict(extra_kwargs or {})
+        for prefix, kwargs in (extra_kwargs_by_prefix or {}).items():
+            if model.startswith(prefix):
+                extra.update(kwargs)
         api_key = settings.key_for_model(model)
         if not api_key:
             attempts.append(f"{model}: sin API key")

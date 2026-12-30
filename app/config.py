@@ -52,7 +52,11 @@ PIPELINE_MODELS: dict[str, dict[str, Any]] = {
     "market_research": {
         "proveedor": "Google Gemini (Search Grounding)",
         "principal": "gemini/gemini-3.5-flash-lite",
-        "fallbacks": ["gemini/gemini-3.1-flash-lite"],
+        "fallbacks": [
+            "gemini/gemini-3.1-flash-lite",
+            "nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b",
+            "nvidia_nim/qwen/qwen4-35b-a3b",
+        ],
     },
     "strategist": {
         "proveedor": "NVIDIA Build (NIM API)",
