@@ -23,6 +23,8 @@ from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
 from app.exporters.common import (
+    build_chart_images,
+    cleanup_chart_images,
     datos_proyecto,
     fecha_larga,
     inline_tokens,
@@ -811,6 +813,12 @@ def build_docx(state: dict[str, Any]) -> tuple[Path, str]:
 
     _portada(doc, inp, res)
     _seccion_resumen_financiero(doc, inp, res, bool(editorial.get("modo_demo")))
+    chart_paths = build_chart_images(res["finanzas"])
+    try:
+        for chart_path in chart_paths:
+            doc.add_picture(str(chart_path), width=Cm(15))
+    finally:
+        cleanup_chart_images(chart_paths)
     _seccion_capitulos(doc, editorial)
     _seccion_fuentes_y_auditoria(doc, res, editorial)
     _seccion_pitch(doc, editorial)

@@ -50,6 +50,66 @@ def datos_proyecto(state: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any
     return inp, resultados
 
 
+def build_chart_images(fin: dict[str, Any]) -> list[Path]:
+    """Genera PNGs temporales: flujo de caja, ingresos/EBIT y uso de fondos."""
+    import matplotlib.pyplot as plt
+
+    EXPORT_DIR.mkdir(parents=True, exist_ok=True)
+    paths: list[Path] = []
+    proyeccion = fin.get("proyeccion") or []
+    if proyeccion:
+        etiquetas = [str(a.get("etiqueta") or f"Año {a.get('anio', i)}") for i, a in enumerate(proyeccion)]
+        ingresos = [float(a.get("ingresos") or 0) for a in proyeccion]
+        ebit = [float(a.get("ebit") or 0) for a in proyeccion]
+        flujo = [float(a.get("flujo_caja_libre") or 0) for a in proyeccion]
+
+        p = EXPORT_DIR / f"flujo-{uuid.uuid4().hex[:10]}.png"
+        fig, ax = plt.subplots(figsize=(8, 3.2))
+        ax.bar(etiquetas, flujo, color="#0F766E")
+        ax.axhline(0, color="#CBD5E1", linewidth=1)
+        ax.set_title("Flujo de caja libre anual")
+        ax.tick_params(axis="x", labelrotation=0)
+        fig.tight_layout()
+        fig.savefig(p, dpi=150, bbox_inches="tight")
+        plt.close(fig)
+        paths.append(p)
+
+        p = EXPORT_DIR / f"ingresos-{uuid.uuid4().hex[:10]}.png"
+        fig, ax = plt.subplots(figsize=(8, 3.2))
+        ax.plot(etiquetas, ingresos, marker="o", color="#2563EB", linewidth=2.2, label="Ingresos")
+        ax.plot(etiquetas, ebit, marker="o", color="#0F766E", linewidth=2.2, label="EBIT")
+        ax.axhline(0, color="#CBD5E1", linewidth=1)
+        ax.legend()
+        ax.set_title("Ingresos y EBIT proyectados")
+        fig.tight_layout()
+        fig.savefig(p, dpi=150, bbox_inches="tight")
+        plt.close(fig)
+        paths.append(p)
+
+    uso = fin.get("uso_fondos") or []
+    if uso:
+        p = EXPORT_DIR / f"uso-{uuid.uuid4().hex[:10]}.png"
+        etiquetas = [str(i.get("categoria") or i.get("clave") or "Categoría") for i in uso]
+        porcentajes = [float(i.get("porcentaje") or 0) for i in uso]
+        fig, ax = plt.subplots(figsize=(8, 3.8))
+        ax.barh(etiquetas, porcentajes, color="#14B8A6")
+        ax.set_xlabel("Porcentaje")
+        ax.set_title("Uso de fondos")
+        fig.tight_layout()
+        fig.savefig(p, dpi=150, bbox_inches="tight")
+        plt.close(fig)
+        paths.append(p)
+    return paths
+
+
+def cleanup_chart_images(paths: list[Path]) -> None:
+    for path in paths:
+        try:
+            path.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
 # ---------------------------------------------------------------------------
 # Parser mínimo de markdown para capítulos (párrafos, ##, ###, viñetas, numeradas)
 # ---------------------------------------------------------------------------

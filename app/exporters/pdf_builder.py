@@ -33,9 +33,12 @@ from reportlab.platypus import (
     Spacer,
     Table,
     TableStyle,
+    Image,
 )
 
 from app.exporters.common import (
+    build_chart_images,
+    cleanup_chart_images,
     datos_proyecto,
     fecha_larga,
     inline_tokens,
@@ -802,11 +805,18 @@ def build_pdf(state: dict[str, Any]) -> tuple[Path, str]:
     historia: list[Any] = []
     historia.extend(_portada(inp, res, estilos))
     historia.extend(_resumen_financiero(inp, res, estilos))
+    chart_paths = build_chart_images(res["finanzas"])
+    for chart_path in chart_paths:
+        historia.append(Image(str(chart_path), width=16 * cm, height=6 * cm))
+        historia.append(Spacer(1, 8))
     historia.extend(_capitulos(editorial, estilos))
     historia.extend(_fuentes_y_auditoria(res, editorial, estilos))
     historia.extend(_pitch_deck(editorial, estilos))
     historia.extend(_anexo(inp, estilos))
 
     maker = partial(NumberedCanvas, footer_left=footer_left)
-    doc.build(historia, canvasmaker=maker)
+    try:
+        doc.build(historia, canvasmaker=maker)
+    finally:
+        cleanup_chart_images(chart_paths)
     return ruta, nombre

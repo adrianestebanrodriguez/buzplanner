@@ -7,6 +7,7 @@ from typing import Any
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
+from openpyxl.chart import BarChart, LineChart, PieChart, Reference
 
 from app.exporters.common import datos_proyecto, fecha_larga, output_path
 
@@ -287,6 +288,15 @@ def _hoja_pyg(wb: Workbook, fin: dict[str, Any]) -> None:
     fila_dato("Margen EBIT", "margen_ebit_pct", _pct_format(), es_pct=True)
     fila_dato("Margen neto", "margen_neto_pct", _pct_format(), es_pct=True)
 
+    chart = LineChart()
+    chart.title = "Ingresos y EBIT"
+    chart.y_axis.title = moneda
+    chart.x_axis.title = "Año"
+    chart.add_data(Reference(ws, min_col=2, max_col=n + 1, min_row=8, max_row=8), from_rows=True)
+    chart.add_data(Reference(ws, min_col=2, max_col=n + 1, min_row=12, max_row=12), from_rows=True)
+    chart.set_categories(Reference(ws, min_col=2, max_col=n + 1, min_row=5, max_row=5))
+    ws.add_chart(chart, "J2")
+
 
 def _hoja_flujo(wb: Workbook, fin: dict[str, Any]) -> None:
     ws = wb.create_sheet("Flujo de Caja")
@@ -350,6 +360,12 @@ def _hoja_flujo(wb: Workbook, fin: dict[str, Any]) -> None:
         total_ac += desc[k] if serie and len(serie) > k + 1 else 0
         acumulado.append(total_ac)
     c("Flujo descontado acumulado", [-(ind.get("inversion_inicial", 0) or 0)] + acumulado, money)
+
+    chart = BarChart()
+    chart.title = "Flujo de caja libre"
+    chart.add_data(Reference(ws, min_col=2, max_col=n + 2, min_row=9, max_row=9), from_rows=True)
+    chart.set_categories(Reference(ws, min_col=2, max_col=n + 2, min_row=5, max_row=5))
+    ws.add_chart(chart, "J2")
 
     fila += 1
     ws.cell(row=fila, column=1, value="Indicadores de viabilidad").font = SECTION_FONT
@@ -474,6 +490,12 @@ def _hoja_uso_fondos(wb: Workbook, fin: dict[str, Any]) -> None:
         if fmt:
             celda.number_format = fmt
             celda.alignment = Alignment(horizontal="right")
+
+    chart = PieChart()
+    chart.title = "Uso de fondos"
+    chart.add_data(Reference(ws, min_col=2, min_row=6, max_row=fila - 2), titles_from_data=False)
+    chart.set_categories(Reference(ws, min_col=1, min_row=6, max_row=fila - 2))
+    ws.add_chart(chart, "E2")
 
 
 def build_excel(state: dict[str, Any]) -> tuple[Path, str]:

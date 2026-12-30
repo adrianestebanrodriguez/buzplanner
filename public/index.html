@@ -26,6 +26,7 @@
       <nav class="header-nav" aria-label="Navegación principal">
         <a href="#como-funciona" data-accion="ir-como-funciona">Cómo funciona</a>
         <a href="#vista-wizard" data-accion="nuevo-proyecto">Crear plan</a>
+        <a href="#mis-proyectos">Mis proyectos</a>
       </nav>
       <div class="header-actions">
         <span class="badge badge-demo" id="badge-modo" hidden>Modo demo</span>
@@ -76,6 +77,12 @@
         <p><strong>Retoma tu proyecto:</strong> <span id="banner-continuar-titulo"></span></p>
         <button type="button" class="btn btn-primary btn-sm" id="btn-continuar">Continuar</button>
       </div>
+
+      <section class="landing-section" id="mis-proyectos" aria-labelledby="h-mis-proyectos">
+        <h2 id="h-mis-proyectos" class="section-title">Mis proyectos</h2>
+        <p class="section-lead">Los proyectos guardados en este navegador aparecen aquí. Para abrir uno desde otro dispositivo, usa la URL con <code>?proyecto=&lt;id&gt;</code>.</p>
+        <div id="mis-proyectos-lista" class="proyectos-lista">Cargando proyectos…</div>
+      </section>
 
       <section class="landing-section" aria-labelledby="t-ventajas">
         <h2 id="t-ventajas" class="section-title">Un equipo de análisis en un solo flujo</h2>
@@ -605,6 +612,14 @@
               <div id="fin-grafico-svg" class="grafico-wrap"></div>
               <figcaption>Flujo de caja libre anual (cifras en la moneda del proyecto). La tabla siguiente ofrece los mismos datos de forma accesible.</figcaption>
             </figure>
+          </div>
+          <div class="fin-bloque">
+            <h3>Ingresos y EBIT proyectados</h3>
+            <div id="fin-grafico-ingresos" class="grafico-wrap"></div>
+          </div>
+          <div class="fin-bloque">
+            <h3>Uso de fondos</h3>
+            <div id="fin-grafico-uso" class="grafico-wrap"></div>
           </div>
           <div class="fin-bloque">
             <h3>Estado de resultados y flujo de caja</h3>

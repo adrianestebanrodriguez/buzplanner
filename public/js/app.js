@@ -68,6 +68,7 @@
   //  Estado y constantes
   // -------------------------------------------------------------------------
   const STORAGE_KEY = 'progresio_proyecto_id';
+  const HISTORY_KEY = 'progresio_proyectos';
   const UMBRAL_SUMA = 0.5;
 
   const state = {
@@ -89,6 +90,7 @@
     editorialDirty: false,
     editorialGuardando: false,
     exportando: null,
+    creandoProyecto: false,
     capitulosAbiertos: new Set(),
   };
 
@@ -817,13 +819,36 @@
 
   async function asegurarProyecto() {
     if (state.proyectoId && state.proyecto) return state.proyecto;
+    if (state.proyectoId) {
+      const data = await api(`/api/proyectos/${encodeURIComponent(state.proyectoId)}`);
+      state.proyecto = data.proyecto;
+      registrarProyecto(state.proyectoId);
+      return data.proyecto;
+    }
     const draft = leerDraft();
     const titulo = (draft.nombre_proyecto || '').trim() || 'Proyecto sin título';
     const data = await api('/api/proyectos/crear', { method: 'POST', body: { titulo, input: draft } });
     state.proyecto = data.proyecto;
     state.proyectoId = data.proyecto.id;
     try { localStorage.setItem(STORAGE_KEY, state.proyectoId); } catch { /* almacenamiento no disponible */ }
+    registrarProyecto(state.proyectoId);
     return data.proyecto;
+  }
+
+  async function crearProyectoDesdeCambio() {
+    if (state.proyectoId || state.creandoProyecto) return;
+    state.creandoProyecto = true;
+    try {
+      await asegurarProyecto();
+      await guardarBorrador(true);
+      await cargarListaProyectos();
+    } catch (err) {
+      if (err instanceof ApiError && err.status !== 0) {
+        toast(`No se pudo guardar el proyecto: ${err.message}`, 'error');
+      }
+    } finally {
+      state.creandoProyecto = false;
+    }
   }
 
   async function guardarBorrador(silencioso = true) {
@@ -1403,6 +1428,8 @@
     const uso = limpiar($('#fin-uso'));
     const supuestos = limpiar($('#fin-supuestos'));
     const notas = limpiar($('#fin-notas'));
+    const ingresosGrafico = limpiar($('#fin-grafico-ingresos'));
+    const usoGrafico = limpiar($('#fin-grafico-uso'));
     if (!fin) {
       if (tabla) tabla.append(p('vacio', 'Sin resultados financieros.'));
       return;
@@ -1410,6 +1437,8 @@
     const moneda = fin.moneda || 'COP';
     const f = fin.formato || {};
     renderGraficoFlujo(fin, grafico);
+    renderGraficoIngresos(fin, ingresosGrafico);
+    renderGraficoUsoFondos(fin, usoGrafico);
     renderTablaProyeccion(fin, tabla);
     renderUnitEconomics(fin, unit);
     renderAdvertenciasFinancieras(fin, advertencias);
@@ -1430,6 +1459,58 @@
     if (serie.length < 2) {
       cont.append(p('vacio', 'Sin serie de flujo de caja disponible.'));
       return;
+    }
+
+    function renderGraficoIngresos(fin, cont) {
+      if (!cont) return;
+      const proy = fin.proyeccion || [];
+      if (!proy.length) {
+        cont.append(p('vacio', 'Sin proyección anual disponible.'));
+        return;
+      }
+      const W = 680, H = 250, padL = 55, padR = 15, padT = 25, padB = 35;
+      const ingresos = proy.map((a) => Number(a.ingresos) || 0);
+      const ebit = proy.map((a) => Number(a.ebit) || 0);
+      const maxVal = Math.max(...ingresos, ...ebit, 1);
+      const minVal = Math.min(...ingresos, ...ebit, 0);
+      const rango = maxVal - minVal || 1;
+      const x = (i) => padL + (i * (W - padL - padR)) / Math.max(1, proy.length - 1);
+      const y = (v) => padT + ((maxVal - v) / rango) * (H - padT - padB);
+      const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', preserveAspectRatio: 'xMidYMid meet' });
+      svg.append(svgEl('title', {}, 'Ingresos y EBIT proyectados'));
+      const puntos = (serie) => serie.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+      svg.append(svgEl('polyline', { points: puntos(ingresos), fill: 'none', stroke: '#2563EB', 'stroke-width': 3 }));
+      svg.append(svgEl('polyline', { points: puntos(ebit), fill: 'none', stroke: '#0F766E', 'stroke-width': 3 }));
+      proy.forEach((a, i) => {
+        svg.append(svgEl('circle', { cx: x(i), cy: y(ingresos[i]), r: 4, fill: '#2563EB' }));
+        svg.append(svgEl('circle', { cx: x(i), cy: y(ebit[i]), r: 4, fill: '#0F766E' }));
+        svg.append(svgEl('text', { x: x(i), y: H - 10, 'text-anchor': 'middle', 'font-size': 11, fill: '#475569' }, a.etiqueta || `Año ${i + 1}`));
+      });
+      svg.append(svgEl('text', { x: 8, y: 16, 'font-size': 11, fill: '#2563EB' }, 'Ingresos'));
+      svg.append(svgEl('text', { x: 72, y: 16, 'font-size': 11, fill: '#0F766E' }, 'EBIT'));
+      cont.append(svg);
+    }
+
+    function renderGraficoUsoFondos(fin, cont) {
+      if (!cont) return;
+      const uso = fin.uso_fondos || [];
+      if (!uso.length) {
+        cont.append(p('vacio', 'Sin distribución de uso de fondos.'));
+        return;
+      }
+      const W = 680, H = Math.max(150, uso.length * 34 + 30), padL = 170, padR = 45;
+      const maxVal = Math.max(...uso.map((i) => Number(i.porcentaje) || 0), 1);
+      const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', preserveAspectRatio: 'xMidYMid meet' });
+      svg.append(svgEl('title', {}, 'Uso de fondos'));
+      uso.forEach((item, i) => {
+        const y = 26 + i * 34;
+        const pct = Number(item.porcentaje) || 0;
+        const width = ((W - padL - padR) * pct) / maxVal;
+        svg.append(svgEl('text', { x: 5, y: y + 12, 'font-size': 12, fill: '#475569' }, item.categoria || item.clave || 'Categoría'));
+        svg.append(svgEl('rect', { x: padL, y, width: width.toFixed(1), height: 20, rx: 4, fill: '#14B8A6' }));
+        svg.append(svgEl('text', { x: padL + width + 6, y: y + 14, 'font-size': 11, fill: '#0F172A' }, `${formatearNumero(pct, 1)} %`));
+      });
+      cont.append(svg);
     }
     const moneda = fin.moneda || 'COP';
     const W = 680, H = 250, padL = 14, padR = 14, padT = 30, padB = 36;
@@ -2088,6 +2169,7 @@
     state.proyecto = proyecto;
     state.proyectoId = proyecto.id;
     try { localStorage.setItem(STORAGE_KEY, proyecto.id); } catch { /* almacenamiento no disponible */ }
+    registrarProyecto(proyecto.id);
     const est = proyecto.estado_pipeline || {};
     state.pasoFallido = calcularPasoFallido(proyecto);
     state.editorialDirty = false;
@@ -2324,6 +2406,18 @@
       const exportBtn = objetivo.closest('.js-export');
       if (exportBtn) {
         exportar(exportBtn.dataset.export);
+        return;
+      }
+      const proyectoBtn = objetivo.closest('[data-proyecto-id]');
+      if (proyectoBtn) {
+        const id = proyectoBtn.dataset.proyectoId;
+        if (!id) return;
+        window.history.replaceState(null, '', `?proyecto=${encodeURIComponent(id)}`);
+        cargarProyecto(id, { irAlWizard: true }).then((proyecto) => {
+          if (proyecto?.estado_pipeline?.resultados?.editorial) verResultados();
+        }).catch((err) => {
+          toast(err instanceof ApiError ? err.message : 'No se pudo abrir el proyecto.', 'error');
+        });
       }
     });
 
@@ -2399,6 +2493,7 @@
       form.addEventListener('input', (ev) => {
         const t = ev.target;
         if (!(t instanceof HTMLElement)) return;
+        void crearProyectoDesdeCambio();
         if (t.classList.contains('uso-range')) {
           const clave = t.dataset.usoRange;
           const num = document.getElementById(`uso-${clave}-num`);
@@ -2481,14 +2576,29 @@
   //  Inicialización
   // -------------------------------------------------------------------------
   async function restaurarSesion() {
-    let guardado = null;
-    try { guardado = localStorage.getItem(STORAGE_KEY); } catch { /* sin almacenamiento */ }
+    const params = new URLSearchParams(window.location.search);
+    const desdeUrl = params.get('proyecto');
+    let guardado = desdeUrl;
+    if (!guardado) {
+      try { guardado = localStorage.getItem(STORAGE_KEY); } catch { /* sin almacenamiento */ }
+    }
     if (!guardado) return;
     try {
       const data = await api(`/api/proyectos/${encodeURIComponent(guardado)}`);
       state.proyecto = data.proyecto;
       state.proyectoId = data.proyecto.id;
+      registrarProyecto(data.proyecto.id);
       actualizarBannerContinuar();
+      if (desdeUrl) {
+        const editorial = data.proyecto?.estado_pipeline?.resultados?.editorial;
+        if (editorial) {
+          await verResultados();
+        } else {
+          aplicarProyecto(data.proyecto);
+          mostrarVista('wizard');
+          irAPaso(Math.min(5, Math.max(1, Number(data.proyecto.paso_actual) || 1)));
+        }
+      }
     } catch (err) {
       if (err instanceof ApiError && err.status !== 0) {
         try { localStorage.removeItem(STORAGE_KEY); } catch { /* sin almacenamiento */ }
@@ -2496,7 +2606,54 @@
     }
   }
 
-  function init() {
+  function registrarProyecto(id) {
+    if (!id) return;
+    let historial = [];
+    try { historial = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); } catch { historial = []; }
+    if (!Array.isArray(historial)) historial = [];
+    historial = [id, ...historial.filter((v) => v !== id)].slice(0, 20);
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(historial)); } catch { /* almacenamiento no disponible */ }
+  }
+
+  async function cargarListaProyectos() {
+    const cont = $('#mis-proyectos-lista');
+    if (!cont) return;
+    let ids = [];
+    try { ids = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); } catch { ids = []; }
+    if (!Array.isArray(ids)) ids = [];
+    if (!ids.length) {
+      cont.textContent = 'Todavía no hay proyectos guardados en este navegador.';
+      return;
+    }
+    cont.textContent = 'Cargando proyectos…';
+    const proyectos = [];
+    await Promise.all(ids.slice(0, 20).map(async (id) => {
+      try {
+        const data = await api(`/api/proyectos/${encodeURIComponent(id)}`);
+        proyectos.push(data.proyecto);
+      } catch { /* proyecto eliminado o no disponible */ }
+    }));
+    proyectos.sort((a, b) => String(b.actualizado_en).localeCompare(String(a.actualizado_en)));
+    cont.textContent = '';
+    proyectos.forEach((proyecto) => {
+      const editorial = proyecto?.estado_pipeline?.resultados?.editorial;
+      const item = h('article', { class: 'proyecto-item' });
+      item.append(
+        h('div', {}, h('strong', { text: proyecto.titulo || 'Proyecto sin título' }),
+          h('p', { class: 'ayuda', text: `${editorial ? 'Plan generado' : `Paso ${proyecto.paso_actual || 1} de 5`} · ${formatearFecha(proyecto.actualizado_en)}` })),
+        h('button', {
+          type: 'button',
+          class: 'btn btn-secondary btn-sm',
+          text: editorial ? 'Ver plan' : 'Continuar',
+          'data-proyecto-id': proyecto.id,
+        }),
+      );
+      cont.append(item);
+    });
+    if (!proyectos.length) cont.textContent = 'Los proyectos guardados ya no están disponibles.';
+  }
+
+  async function init() {
     llenarFormulario({});
     prepararListenersCampos();
     enlazarEventos();
@@ -2507,7 +2664,8 @@
     pintarSimulacion(null);
     cargarSalud();
     obtenerEjemplo();
-    restaurarSesion();
+    await restaurarSesion();
+    await cargarListaProyectos();
   }
 
   if (document.readyState === 'loading') {
