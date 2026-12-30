@@ -501,6 +501,68 @@ def listar_pagos_admin(request: Request, db: Session = Depends(get_db)) -> dict[
     }
 
 
+@api.get("/api/admin/proyectos", tags=["admin"])
+def listar_proyectos_admin(request: Request, db: Session = Depends(get_db)) -> dict[str, Any]:
+    _admin_authorized(request)
+    filas = db.execute(
+        select(Project, Customer, CustomerProject)
+        .outerjoin(CustomerProject, CustomerProject.project_id == Project.id)
+        .outerjoin(Customer, Customer.id == CustomerProject.customer_id)
+        .order_by(Project.actualizado_en.desc())
+    ).all()
+    proyectos = []
+    for project, customer, association in filas:
+        paid, payment_status = _payment_status(db, project.id)
+        proyectos.append(
+            {
+                "id": project.id,
+                "titulo": project.titulo,
+                "estado": project.estado,
+                "paso_actual": project.paso_actual,
+                "paid": paid,
+                "payment_status": payment_status,
+                "creado_en": project.creado_en.isoformat() if project.creado_en else None,
+                "actualizado_en": project.actualizado_en.isoformat() if project.actualizado_en else None,
+                "customer": (
+                    None
+                    if customer is None
+                    else {
+                        "id": customer.id,
+                        "nombre": customer.nombre,
+                        "email": customer.email,
+                        "whatsapp": customer.whatsapp,
+                    }
+                ),
+                "association": association is not None,
+            }
+        )
+    return {"proyectos": proyectos}
+
+
+@api.get("/api/admin/proyectos/{proyecto_id}", tags=["admin"])
+def obtener_proyecto_admin(request: Request, proyecto_id: str, db: Session = Depends(get_db)) -> dict[str, Any]:
+    _admin_authorized(request)
+    project = _get_or_404(db, proyecto_id)
+    association = db.execute(
+        select(CustomerProject).where(CustomerProject.project_id == proyecto_id)
+    ).scalar_one_or_none()
+    customer = db.get(Customer, association.customer_id) if association else None
+    paid, payment_status = _payment_status(db, proyecto_id)
+    return {
+        "proyecto": _proyecto_out(project, paid=paid, payment_status=payment_status),
+        "customer": (
+            None
+            if customer is None
+            else {
+                "id": customer.id,
+                "nombre": customer.nombre,
+                "email": customer.email,
+                "whatsapp": customer.whatsapp,
+            }
+        ),
+    }
+
+
 @api.post("/api/admin/pagos/{pago_id}/estado", tags=["admin"])
 def cambiar_estado_pago_admin(
     request: Request,
@@ -911,6 +973,40 @@ _MEDIA_TYPES = {
     "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     "pdf": "application/pdf",
 }
+
+
+@api.get("/api/admin/proyectos/{proyecto_id}/export", tags=["admin"])
+def exportar_proyecto_admin(
+    request: Request,
+    proyecto_id: str,
+    background_tasks: BackgroundTasks,
+    formato: Literal["docx", "xlsx", "pdf"] = Query(default="docx"),
+    db: Session = Depends(get_db),
+) -> FileResponse:
+    _admin_authorized(request)
+    project = _get_or_404(db, proyecto_id)
+    estado = _estado(project)
+    if not (estado.get("input_valido") or estado.get("input")):
+        raise HTTPException(status_code=400, detail="El proyecto no tiene datos guardados.")
+    try:
+        if formato == "xlsx":
+            ruta, nombre_descarga = build_excel(estado)
+        elif formato == "docx":
+            ruta, nombre_descarga = build_docx(estado)
+        else:
+            ruta, nombre_descarga = build_pdf(estado)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
+    except Exception as exc:
+        logger.exception("Error admin generando %s para %s", formato, proyecto_id)
+        raise HTTPException(status_code=500, detail=f"No se pudo generar el archivo {formato.upper()}.") from exc
+    background_tasks.add_task(_borrar_archivo_temporal, str(ruta))
+    return FileResponse(
+        path=str(ruta),
+        media_type=_MEDIA_TYPES[formato],
+        filename=nombre_descarga,
+        headers={"Cache-Control": "no-store", "X-Export-Format": formato},
+    )
 
 
 def _borrar_archivo_temporal(ruta: str) -> None:
