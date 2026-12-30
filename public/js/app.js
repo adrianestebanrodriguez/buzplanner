@@ -255,6 +255,7 @@
     $('#vista-wizard').hidden = nombre !== 'wizard';
     $('#vista-resultados').hidden = nombre !== 'resultados';
     $('#vista-pago').hidden = nombre !== 'pago';
+    $('#vista-mis-proyectos').hidden = nombre !== 'mis-proyectos';
     const cta = $('#btn-header-cta');
     if (cta) cta.hidden = nombre !== 'inicio';
     document.body.classList.toggle('vista-wizard-activa', nombre === 'wizard');
@@ -2495,6 +2496,9 @@
         } else if (accion === 'nuevo-proyecto') {
           ev.preventDefault();
           abrirWizard();
+        } else if (accion === 'mis-proyectos') {
+          ev.preventDefault();
+          abrirMisProyectos();
         } else if (accion === 'nuevo-proyecto-limpio') {
           ev.preventDefault();
           confirmarNuevoProyecto();
@@ -2524,9 +2528,18 @@
       if (proyectoBtn) {
         const id = proyectoBtn.dataset.proyectoId;
         if (!id) return;
+        const completado = proyectoBtn.dataset.completado === 'true';
+        const paid = proyectoBtn.dataset.paid === 'true';
         window.history.replaceState(null, '', `?proyecto=${encodeURIComponent(id)}`);
-        cargarProyecto(id, { irAlWizard: true }).then((proyecto) => {
-          if (proyecto?.estado_pipeline?.resultados?.editorial) verResultados();
+        cargarProyecto(id, { irAlWizard: false }).then((proyecto) => {
+          state.proyectoId = id;
+          if (completado && !paid) {
+            mostrarPago();
+          } else if (completado && paid) {
+            verResultados();
+          } else {
+            cargarProyecto(id, { irAlWizard: true });
+          }
         }).catch((err) => {
           toast(err instanceof ApiError ? err.message : 'No se pudo abrir el proyecto.', 'error');
         });
@@ -2706,6 +2719,10 @@
       registrarProyecto(data.proyecto.id);
       actualizarBannerContinuar();
       if (desdeUrl) {
+        if (!data.proyecto.paid && data.proyecto.estado === 'completado') {
+          mostrarPago();
+          return;
+        }
         const editorial = data.proyecto?.estado_pipeline?.resultados?.editorial;
         if (editorial) {
           await verResultados();
@@ -2734,39 +2751,52 @@
   async function cargarListaProyectos() {
     const cont = $('#mis-proyectos-lista');
     if (!cont) return;
-    let ids = [];
-    try { ids = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); } catch { ids = []; }
-    if (!Array.isArray(ids)) ids = [];
-    if (!ids.length) {
-      cont.textContent = 'Todavía no hay proyectos guardados en este navegador.';
+    cont.textContent = 'Cargando proyectos…';
+    let proyectos = [];
+    try {
+      const data = await api('/api/proyectos?limite=50');
+      proyectos = data.proyectos || [];
+    } catch (err) {
+      cont.textContent = err instanceof ApiError ? err.message : 'No se pudo cargar tus proyectos.';
       return;
     }
-    cont.textContent = 'Cargando proyectos…';
-    const proyectos = [];
-    await Promise.all(ids.slice(0, 20).map(async (id) => {
-      try {
-        const data = await api(`/api/proyectos/${encodeURIComponent(id)}`);
-        proyectos.push(data.proyecto);
-      } catch { /* proyecto eliminado o no disponible */ }
-    }));
-    proyectos.sort((a, b) => String(b.actualizado_en).localeCompare(String(a.actualizado_en)));
     cont.textContent = '';
     proyectos.forEach((proyecto) => {
-      const editorial = proyecto?.estado_pipeline?.resultados?.editorial;
+      const completado = proyecto.estado === 'completado';
+      const pagoPendiente = completado && !proyecto.paid && proyecto.payment_status === 'pending';
+      const pagoRechazado = completado && !proyecto.paid && proyecto.payment_status === 'rejected';
+      const accion = proyecto.paid ? 'Ver contenido desbloqueado' : completado ? (pagoRechazado ? 'Revisar pago rechazado' : 'Pagar COP $450.000') : 'Continuar';
+      const estado = proyecto.paid ? 'Pago aprobado · contenido desbloqueado' : completado ? (pagoRechazado ? 'Pago rechazado · revisa el comprobante' : pagoPendiente ? 'Pago pendiente de aprobación' : 'Listo para pagar') : `Paso ${proyecto.paso_actual || 1} de 5`;
       const item = h('article', { class: 'proyecto-item' });
       item.append(
         h('div', {}, h('strong', { text: proyecto.titulo || 'Proyecto sin título' }),
-          h('p', { class: 'ayuda', text: `${editorial ? 'Plan generado' : `Paso ${proyecto.paso_actual || 1} de 5`} · ${formatearFecha(proyecto.actualizado_en)}` })),
+          h('p', { class: 'ayuda', text: `${estado} · ${formatearFecha(proyecto.actualizado_en)}` })),
         h('button', {
           type: 'button',
           class: 'btn btn-secondary btn-sm',
-          text: editorial ? 'Ver plan' : 'Continuar',
+          text: accion,
           'data-proyecto-id': proyecto.id,
+          'data-completado': String(completado),
+          'data-paid': String(proyecto.paid),
         }),
       );
       cont.append(item);
     });
-    if (!proyectos.length) cont.textContent = 'Los proyectos guardados ya no están disponibles.';
+    if (!proyectos.length) cont.textContent = 'Todavía no tienes proyectos asociados a tu registro.';
+  }
+
+  async function abrirMisProyectos() {
+    if (!state.cliente) {
+      try {
+        const data = await api('/api/clientes/me');
+        state.cliente = data.cliente;
+      } catch {
+        mostrarRegistro(() => abrirMisProyectos());
+        return;
+      }
+    }
+    mostrarVista('mis-proyectos');
+    await cargarListaProyectos();
   }
 
   async function init() {
@@ -2781,7 +2811,6 @@
     cargarSalud();
     obtenerEjemplo();
     await restaurarSesion();
-    await cargarListaProyectos();
   }
 
   if (document.readyState === 'loading') {

@@ -592,19 +592,22 @@ def listar_proyectos(request: Request, limite: int = Query(default=10, ge=1, le=
         .order_by(Project.actualizado_en.desc())
         .limit(limite)
     ).scalars().all()
-    return {
-        "proyectos": [
+    proyectos = []
+    for project in filas:
+        paid, payment_status = _payment_status(db, project.id)
+        proyectos.append(
             {
-                "id": p.id,
-                "titulo": p.titulo,
-                "estado": p.estado,
-                "paso_actual": p.paso_actual,
-                "creado_en": p.creado_en.isoformat() if p.creado_en else None,
-                "actualizado_en": p.actualizado_en.isoformat() if p.actualizado_en else None,
+                "id": project.id,
+                "titulo": project.titulo,
+                "estado": project.estado,
+                "paso_actual": project.paso_actual,
+                "paid": paid,
+                "payment_status": payment_status,
+                "creado_en": project.creado_en.isoformat() if project.creado_en else None,
+                "actualizado_en": project.actualizado_en.isoformat() if project.actualizado_en else None,
             }
-            for p in filas
-        ]
-    }
+        )
+    return {"proyectos": proyectos}
 
 
 @api.put("/api/proyectos/{proyecto_id}/borrador", tags=["proyectos"])

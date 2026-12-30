@@ -26,7 +26,7 @@
       <nav class="header-nav" aria-label="Navegación principal">
         <a href="#como-funciona" data-accion="ir-como-funciona">Cómo funciona</a>
         <a href="#vista-wizard" data-accion="nuevo-proyecto">Crear plan</a>
-        <a href="#mis-proyectos">Mis proyectos</a>
+        <a href="#mis-proyectos" data-accion="mis-proyectos">Mis proyectos</a>
       </nav>
       <div class="header-actions">
         <span class="badge badge-demo" id="badge-modo" hidden>Modo demo</span>
@@ -78,12 +78,6 @@
         <button type="button" class="btn btn-primary btn-sm" id="btn-continuar">Continuar</button>
       </div>
 
-      <section class="landing-section" id="mis-proyectos" aria-labelledby="h-mis-proyectos">
-        <h2 id="h-mis-proyectos" class="section-title">Mis proyectos</h2>
-        <p class="section-lead">Los proyectos guardados en este navegador aparecen aquí. Para abrir uno desde otro dispositivo, usa la URL con <code>?proyecto=&lt;id&gt;</code>.</p>
-        <div id="mis-proyectos-lista" class="proyectos-lista">Cargando proyectos…</div>
-      </section>
-
       <section class="landing-section" aria-labelledby="t-ventajas">
         <h2 id="t-ventajas" class="section-title">Un equipo de análisis en un solo flujo</h2>
         <div class="feature-grid">
@@ -118,6 +112,18 @@
           <button type="button" class="btn btn-primary btn-lg" data-accion="nuevo-proyecto">Crear mi plan de negocio</button>
         </div>
       </section>
+    </section>
+
+    <!-- =====================================================================
+         VISTA · MIS PROYECTOS
+         ===================================================================== -->
+    <section id="vista-mis-proyectos" class="vista" aria-labelledby="h-mis-proyectos" hidden>
+      <div class="landing-section" style="padding-top:48px;">
+        <p class="eyebrow">Cuenta registrada</p>
+        <h1 id="h-mis-proyectos" class="section-title">Mis proyectos</h1>
+        <p class="section-lead">Los proyectos asociados a tu correo y WhatsApp aparecen aquí, desde cualquier dispositivo. El contenido completo solo se libera cuando el pago está aprobado.</p>
+        <div id="mis-proyectos-lista" class="proyectos-lista">Cargando proyectos…</div>
+      </div>
     </section>
 
     <!-- =====================================================================
