@@ -1193,6 +1193,11 @@
     return h('p', { class: clase || null, text: texto || '' });
   }
 
+  function p(texto, clase = '') {
+    if (texto === 'vacio') return parrafo(clase, 'vacio');
+    return parrafo(texto, clase);
+  }
+
   function lista(items, clase = 'lista-simple') {
     if (!items || !items.length) return null;
     return h('ul', { class: clase }, items.map((t) => h('li', { text: String(t) })));
