@@ -563,6 +563,65 @@ def obtener_proyecto_admin(request: Request, proyecto_id: str, db: Session = Dep
     }
 
 
+@api.post("/api/admin/proyectos/{proyecto_id}/regenerar-mercado", tags=["admin"])
+def regenerar_mercado_admin(
+    request: Request,
+    proyecto_id: str,
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    _admin_authorized(request)
+    project = _get_or_404(db, proyecto_id)
+    estado = _estado(project)
+    data = _input_validado(estado)
+    extraccion_cruda = estado["resultados"].get("extraccion")
+    extraccion = ExtractionResult.model_validate(extraccion_cruda) if extraccion_cruda else None
+    mercado = investigar_mercado(data, extraccion, deadline=_deadline_llm())
+    _invalidar_posteriores(estado, "mercado")
+    estado["resultados"]["mercado"] = mercado.model_dump(mode="json")
+    estado["meta"]["motores"]["mercado"] = mercado.motor
+    estado["progreso"] = {"porcentaje": 50, "mensaje": "Investigación de mercado regenerada."}
+    _guardar_estado(project, estado)
+    db.commit()
+    db.refresh(project)
+    return {"resultado": estado["resultados"]["mercado"], "proyecto": _proyecto_out(project)}
+
+
+@api.post("/api/admin/proyectos/{proyecto_id}/regenerar-plan", tags=["admin"])
+def regenerar_plan_admin(
+    request: Request,
+    proyecto_id: str,
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    _admin_authorized(request)
+    project = _get_or_404(db, proyecto_id)
+    estado = _estado(project)
+    data = _input_validado(estado)
+    mercado_crudo = estado["resultados"].get("mercado")
+    finanzas_crudas = estado["resultados"].get("finanzas")
+    if not mercado_crudo or not finanzas_crudas:
+        raise HTTPException(status_code=409, detail="El proyecto no tiene mercado y finanzas suficientes.")
+    mercado = MarketResearchResult.model_validate(mercado_crudo)
+    finanzas = FinanceResult.model_validate(finanzas_crudas)
+    deadline = _deadline_llm()
+    estrategia = analizar_estrategia(data, finanzas, mercado, deadline=deadline)
+    editorial = generar_editorial(data, finanzas, mercado, estrategia, deadline=deadline)
+    estado["resultados"]["estrategia"] = estrategia.model_dump(mode="json")
+    estado["resultados"]["editorial"] = editorial.model_dump(mode="json")
+    estado["meta"]["motores"]["estrategia"] = estrategia.motor
+    estado["meta"]["motores"]["editorial"] = editorial.motor
+    estado["progreso"] = {"porcentaje": 100, "mensaje": "Plan regenerado administrativamente."}
+    project.estado = "completado"
+    project.paso_actual = 5
+    _guardar_estado(project, estado)
+    db.commit()
+    db.refresh(project)
+    return {
+        "estrategia": estado["resultados"]["estrategia"],
+        "editorial": estado["resultados"]["editorial"],
+        "proyecto": _proyecto_out(project),
+    }
+
+
 @api.post("/api/admin/pagos/{pago_id}/estado", tags=["admin"])
 def cambiar_estado_pago_admin(
     request: Request,
