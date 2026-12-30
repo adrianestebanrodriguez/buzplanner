@@ -622,6 +622,27 @@ def regenerar_plan_admin(
     }
 
 
+@api.post("/api/admin/proyectos/{proyecto_id}/regenerar-finanzas", tags=["admin"])
+def regenerar_finanzas_admin(
+    request: Request,
+    proyecto_id: str,
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    _admin_authorized(request)
+    project = _get_or_404(db, proyecto_id)
+    estado = _estado(project)
+    data = _input_validado(estado)
+    finanzas = calcular_finanzas(data)
+    _invalidar_posteriores(estado, "finanzas")
+    estado["resultados"]["finanzas"] = finanzas.model_dump(mode="json")
+    estado["meta"]["motores"]["finanzas"] = "motor determinista Python (numpy-financial)"
+    estado["progreso"] = {"porcentaje": 70, "mensaje": "Finanzas regeneradas."}
+    _guardar_estado(project, estado)
+    db.commit()
+    db.refresh(project)
+    return {"resultado": estado["resultados"]["finanzas"], "proyecto": _proyecto_out(project)}
+
+
 @api.post("/api/admin/pagos/{pago_id}/estado", tags=["admin"])
 def cambiar_estado_pago_admin(
     request: Request,
