@@ -24,3 +24,5 @@ tmp/
 *.xlsx
 *.pdf
 !ESPECIFICACION_TECNICA.md
+
+.vercel

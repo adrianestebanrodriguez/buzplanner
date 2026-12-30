@@ -102,6 +102,9 @@ api = FastAPI(
     lifespan=lifespan,
 )
 
+# Vercel Python entrypoint compatibility: expose `app` alias
+app = api
+
 _origins = list(settings.cors_origins)
 api.add_middleware(
     CORSMiddleware,
