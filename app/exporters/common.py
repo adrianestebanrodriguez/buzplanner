@@ -52,7 +52,7 @@ def datos_proyecto(state: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any
 
 def build_chart_images(fin: dict[str, Any]) -> list[Path]:
     """Genera PNGs temporales: flujo de caja, ingresos/EBIT y uso de fondos."""
-    import matplotlib.pyplot as plt
+    from PIL import Image, ImageDraw, ImageFont
 
     EXPORT_DIR.mkdir(parents=True, exist_ok=True)
     paths: list[Path] = []
@@ -64,26 +64,43 @@ def build_chart_images(fin: dict[str, Any]) -> list[Path]:
         flujo = [float(a.get("flujo_caja_libre") or 0) for a in proyeccion]
 
         p = EXPORT_DIR / f"flujo-{uuid.uuid4().hex[:10]}.png"
-        fig, ax = plt.subplots(figsize=(8, 3.2))
-        ax.bar(etiquetas, flujo, color="#0F766E")
-        ax.axhline(0, color="#CBD5E1", linewidth=1)
-        ax.set_title("Flujo de caja libre anual")
-        ax.tick_params(axis="x", labelrotation=0)
-        fig.tight_layout()
-        fig.savefig(p, dpi=150, bbox_inches="tight")
-        plt.close(fig)
+        img = Image.new("RGB", (900, 360), "white")
+        draw = ImageDraw.Draw(img)
+        font = ImageFont.load_default()
+        max_abs = max([abs(v) for v in flujo] or [1])
+        zero_y = 180
+        bar_w = 80
+        for i, value in enumerate(flujo):
+            x = 70 + i * 125
+            h = int(abs(value) / max_abs * 135)
+            y = zero_y - h if value >= 0 else zero_y
+            draw.rectangle((x, y, x + bar_w, y + h), fill="#0F766E")
+            draw.text((x + 8, zero_y + 8), etiquetas[i], fill="#475569", font=font)
+        draw.line((45, zero_y, 860, zero_y), fill="#CBD5E1", width=2)
+        draw.text((50, 20), "Flujo de caja libre anual", fill="#0F172A", font=font)
+        img.save(p)
         paths.append(p)
 
         p = EXPORT_DIR / f"ingresos-{uuid.uuid4().hex[:10]}.png"
-        fig, ax = plt.subplots(figsize=(8, 3.2))
-        ax.plot(etiquetas, ingresos, marker="o", color="#2563EB", linewidth=2.2, label="Ingresos")
-        ax.plot(etiquetas, ebit, marker="o", color="#0F766E", linewidth=2.2, label="EBIT")
-        ax.axhline(0, color="#CBD5E1", linewidth=1)
-        ax.legend()
-        ax.set_title("Ingresos y EBIT proyectados")
-        fig.tight_layout()
-        fig.savefig(p, dpi=150, bbox_inches="tight")
-        plt.close(fig)
+        img = Image.new("RGB", (900, 360), "white")
+        draw = ImageDraw.Draw(img)
+        font = ImageFont.load_default()
+        max_val = max([*ingresos, *ebit] or [1])
+        pts_ing = []
+        pts_ebit = []
+        for i in range(len(proyeccion)):
+            x = 70 + i * 125
+            pts_ing.append((x, 300 - int(ingresos[i] / max_val * 240)))
+            pts_ebit.append((x, 300 - int(ebit[i] / max_val * 240)))
+            draw.text((x - 10, 315), etiquetas[i], fill="#475569", font=font)
+        draw.line(pts_ing, fill="#2563EB", width=4)
+        draw.line(pts_ebit, fill="#0F766E", width=4)
+        for point in pts_ing:
+            draw.ellipse((point[0]-5, point[1]-5, point[0]+5, point[1]+5), fill="#2563EB")
+        for point in pts_ebit:
+            draw.ellipse((point[0]-5, point[1]-5, point[0]+5, point[1]+5), fill="#0F766E")
+        draw.text((50, 20), "Ingresos (azul) y EBIT (verde)", fill="#0F172A", font=font)
+        img.save(p)
         paths.append(p)
 
     uso = fin.get("uso_fondos") or []
@@ -91,13 +108,17 @@ def build_chart_images(fin: dict[str, Any]) -> list[Path]:
         p = EXPORT_DIR / f"uso-{uuid.uuid4().hex[:10]}.png"
         etiquetas = [str(i.get("categoria") or i.get("clave") or "Categoría") for i in uso]
         porcentajes = [float(i.get("porcentaje") or 0) for i in uso]
-        fig, ax = plt.subplots(figsize=(8, 3.8))
-        ax.barh(etiquetas, porcentajes, color="#14B8A6")
-        ax.set_xlabel("Porcentaje")
-        ax.set_title("Uso de fondos")
-        fig.tight_layout()
-        fig.savefig(p, dpi=150, bbox_inches="tight")
-        plt.close(fig)
+        img = Image.new("RGB", (900, 360), "white")
+        draw = ImageDraw.Draw(img)
+        font = ImageFont.load_default()
+        max_pct = max(porcentajes or [1])
+        for i, (label, pct) in enumerate(zip(etiquetas, porcentajes)):
+            y = 55 + i * 42
+            draw.text((20, y + 5), label[:28], fill="#475569", font=font)
+            draw.rectangle((230, y, 230 + int(pct / max_pct * 560), y + 24), fill="#14B8A6")
+            draw.text((805, y + 5), f"{pct:.1f}%", fill="#0F172A", font=font)
+        draw.text((20, 20), "Uso de fondos", fill="#0F172A", font=font)
+        img.save(p)
         paths.append(p)
     return paths
 
