@@ -1462,57 +1462,6 @@
       return;
     }
 
-    function renderGraficoIngresos(fin, cont) {
-      if (!cont) return;
-      const proy = fin.proyeccion || [];
-      if (!proy.length) {
-        cont.append(p('vacio', 'Sin proyección anual disponible.'));
-        return;
-      }
-      const W = 680, H = 250, padL = 55, padR = 15, padT = 25, padB = 35;
-      const ingresos = proy.map((a) => Number(a.ingresos) || 0);
-      const ebit = proy.map((a) => Number(a.ebit) || 0);
-      const maxVal = Math.max(...ingresos, ...ebit, 1);
-      const minVal = Math.min(...ingresos, ...ebit, 0);
-      const rango = maxVal - minVal || 1;
-      const x = (i) => padL + (i * (W - padL - padR)) / Math.max(1, proy.length - 1);
-      const y = (v) => padT + ((maxVal - v) / rango) * (H - padT - padB);
-      const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', preserveAspectRatio: 'xMidYMid meet' });
-      svg.append(svgEl('title', {}, 'Ingresos y EBIT proyectados'));
-      const puntos = (serie) => serie.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
-      svg.append(svgEl('polyline', { points: puntos(ingresos), fill: 'none', stroke: '#2563EB', 'stroke-width': 3 }));
-      svg.append(svgEl('polyline', { points: puntos(ebit), fill: 'none', stroke: '#0F766E', 'stroke-width': 3 }));
-      proy.forEach((a, i) => {
-        svg.append(svgEl('circle', { cx: x(i), cy: y(ingresos[i]), r: 4, fill: '#2563EB' }));
-        svg.append(svgEl('circle', { cx: x(i), cy: y(ebit[i]), r: 4, fill: '#0F766E' }));
-        svg.append(svgEl('text', { x: x(i), y: H - 10, 'text-anchor': 'middle', 'font-size': 11, fill: '#475569' }, a.etiqueta || `Año ${i + 1}`));
-      });
-      svg.append(svgEl('text', { x: 8, y: 16, 'font-size': 11, fill: '#2563EB' }, 'Ingresos'));
-      svg.append(svgEl('text', { x: 72, y: 16, 'font-size': 11, fill: '#0F766E' }, 'EBIT'));
-      cont.append(svg);
-    }
-
-    function renderGraficoUsoFondos(fin, cont) {
-      if (!cont) return;
-      const uso = fin.uso_fondos || [];
-      if (!uso.length) {
-        cont.append(p('vacio', 'Sin distribución de uso de fondos.'));
-        return;
-      }
-      const W = 680, H = Math.max(150, uso.length * 34 + 30), padL = 170, padR = 45;
-      const maxVal = Math.max(...uso.map((i) => Number(i.porcentaje) || 0), 1);
-      const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', preserveAspectRatio: 'xMidYMid meet' });
-      svg.append(svgEl('title', {}, 'Uso de fondos'));
-      uso.forEach((item, i) => {
-        const y = 26 + i * 34;
-        const pct = Number(item.porcentaje) || 0;
-        const width = ((W - padL - padR) * pct) / maxVal;
-        svg.append(svgEl('text', { x: 5, y: y + 12, 'font-size': 12, fill: '#475569' }, item.categoria || item.clave || 'Categoría'));
-        svg.append(svgEl('rect', { x: padL, y, width: width.toFixed(1), height: 20, rx: 4, fill: '#14B8A6' }));
-        svg.append(svgEl('text', { x: padL + width + 6, y: y + 14, 'font-size': 11, fill: '#0F172A' }, `${formatearNumero(pct, 1)} %`));
-      });
-      cont.append(svg);
-    }
     const moneda = fin.moneda || 'COP';
     const W = 680, H = 250, padL = 14, padR = 14, padT = 30, padB = 36;
     const plotW = W - padL - padR, plotH = H - padT - padB;
@@ -1548,6 +1497,58 @@
         x: centro.toFixed(1), y: H - 12, 'text-anchor': 'middle', 'font-size': 11,
         'font-family': 'Inter, sans-serif', fill: '#475569',
       }, i === 0 ? 'Año 0' : `Año ${i}`));
+    });
+    cont.append(svg);
+  }
+
+  function renderGraficoIngresos(fin, cont) {
+    if (!cont) return;
+    const proy = fin.proyeccion || [];
+    if (!proy.length) {
+      cont.append(p('vacio', 'Sin proyección anual disponible.'));
+      return;
+    }
+    const W = 680, H = 250, padL = 55, padR = 15, padT = 25, padB = 35;
+    const ingresos = proy.map((a) => Number(a.ingresos) || 0);
+    const ebit = proy.map((a) => Number(a.ebit) || 0);
+    const maxVal = Math.max(...ingresos, ...ebit, 1);
+    const minVal = Math.min(...ingresos, ...ebit, 0);
+    const rango = maxVal - minVal || 1;
+    const x = (i) => padL + (i * (W - padL - padR)) / Math.max(1, proy.length - 1);
+    const y = (v) => padT + ((maxVal - v) / rango) * (H - padT - padB);
+    const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', preserveAspectRatio: 'xMidYMid meet' });
+    svg.append(svgEl('title', {}, 'Ingresos y EBIT proyectados'));
+    const puntos = (serie) => serie.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+    svg.append(svgEl('polyline', { points: puntos(ingresos), fill: 'none', stroke: '#2563EB', 'stroke-width': 3 }));
+    svg.append(svgEl('polyline', { points: puntos(ebit), fill: 'none', stroke: '#0F766E', 'stroke-width': 3 }));
+    proy.forEach((a, i) => {
+      svg.append(svgEl('circle', { cx: x(i), cy: y(ingresos[i]), r: 4, fill: '#2563EB' }));
+      svg.append(svgEl('circle', { cx: x(i), cy: y(ebit[i]), r: 4, fill: '#0F766E' }));
+      svg.append(svgEl('text', { x: x(i), y: H - 10, 'text-anchor': 'middle', 'font-size': 11, fill: '#475569' }, a.etiqueta || `Año ${i + 1}`));
+    });
+    svg.append(svgEl('text', { x: 8, y: 16, 'font-size': 11, fill: '#2563EB' }, 'Ingresos'));
+    svg.append(svgEl('text', { x: 72, y: 16, 'font-size': 11, fill: '#0F766E' }, 'EBIT'));
+    cont.append(svg);
+  }
+
+  function renderGraficoUsoFondos(fin, cont) {
+    if (!cont) return;
+    const uso = fin.uso_fondos || [];
+    if (!uso.length) {
+      cont.append(p('vacio', 'Sin distribución de uso de fondos.'));
+      return;
+    }
+    const W = 680, H = Math.max(150, uso.length * 34 + 30), padL = 170, padR = 45;
+    const maxVal = Math.max(...uso.map((i) => Number(i.porcentaje) || 0), 1);
+    const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', preserveAspectRatio: 'xMidYMid meet' });
+    svg.append(svgEl('title', {}, 'Uso de fondos'));
+    uso.forEach((item, i) => {
+      const y = 26 + i * 34;
+      const pct = Number(item.porcentaje) || 0;
+      const width = ((W - padL - padR) * pct) / maxVal;
+      svg.append(svgEl('text', { x: 5, y: y + 12, 'font-size': 12, fill: '#475569' }, item.categoria || item.clave || 'Categoría'));
+      svg.append(svgEl('rect', { x: padL, y, width: width.toFixed(1), height: 20, rx: 4, fill: '#14B8A6' }));
+      svg.append(svgEl('text', { x: padL + width + 6, y: y + 14, 'font-size': 11, fill: '#0F172A' }, `${formatearNumero(pct, 1)} %`));
     });
     cont.append(svg);
   }
