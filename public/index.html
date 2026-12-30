@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0F766E">
+  <meta name="description" content="Progresio Engine: orquestador multi-agente para formular planes de negocio y levantar capital con cifras auditadas.">
+  <title>Progresio Engine · Planes de negocio listos para inversionistas</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido principal</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#/" data-accion="inicio" aria-label="Progresio Engine, ir al inicio">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="22" height="22" focusable="false"><path d="M6 24V16m7 8V11m7 13V6m7 18v-9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>
+        </span>
+        <span class="brand-name">Progresio<span class="brand-light"> Engine</span></span>
+      </a>
+      <nav class="header-nav" aria-label="Navegación principal">
+        <a href="#como-funciona" data-accion="ir-como-funciona">Cómo funciona</a>
+        <a href="#vista-wizard" data-accion="nuevo-proyecto">Crear plan</a>
+      </nav>
+      <div class="header-actions">
+        <span class="badge badge-demo" id="badge-modo" hidden>Modo demo</span>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-header-cta" data-accion="nuevo-proyecto">Crear mi plan</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido" tabindex="-1">
+    <!-- =====================================================================
+         VISTA 1 · LANDING
+         ===================================================================== -->
+    <section id="vista-inicio" class="vista" aria-labelledby="hero-titulo">
+      <div class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Orquestador multi-agente · Colombia y LatAm</p>
+          <h1 id="hero-titulo" tabindex="-1">Tu plan de negocio listo para inversionistas, con cifras que no mienten.</h1>
+          <p class="hero-lead">
+            Progresio Engine combina investigación de mercado con IA, estrategia y redacción ejecutiva
+            con un motor financiero 100&nbsp;% en Python. Tú revisas, editas y exportas en Word, Excel o PDF.
+          </p>
+          <div class="hero-cta">
+            <button type="button" class="btn btn-primary btn-lg" id="btn-empezar" data-accion="nuevo-proyecto">Empezar mi plan</button>
+            <button type="button" class="btn btn-secondary btn-lg" id="btn-ejemplo-inicio" data-accion="ejemplo">Probar con un ejemplo</button>
+          </div>
+          <ul class="hero-trust" role="list">
+            <li>5 pasos guiados con guardado automático</li>
+            <li>VAN, TIR, payback y unit economics en vivo</li>
+            <li>Descarga Word, Excel y PDF</li>
+          </ul>
+        </div>
+        <div class="hero-card" aria-label="Vista previa del panel financiero">
+          <p class="hero-card-tag">Ejemplo · CaféTrazable</p>
+          <div class="hero-card-kpis">
+            <div><span>VAN</span><strong>$1.089,7 M COP</strong></div>
+            <div><span>TIR</span><strong>142,2 %</strong></div>
+            <div><span>Payback</span><strong>2,5 años</strong></div>
+            <div><span>LTV / CAC</span><strong>10,0x</strong></div>
+          </div>
+          <div class="hero-card-chart" aria-hidden="true">
+            <span style="--h: 22%"></span><span style="--h: 38%"></span><span style="--h: 58%"></span><span style="--h: 76%"></span><span style="--h: 96%"></span>
+          </div>
+          <p class="hero-card-note">Proyección a 5 años calculada en Python. Sin estimaciones de IA en las cifras.</p>
+        </div>
+      </div>
+
+      <div class="continuar-banner" id="banner-continuar" hidden>
+        <p><strong>Retoma tu proyecto:</strong> <span id="banner-continuar-titulo"></span></p>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-continuar">Continuar</button>
+      </div>
+
+      <section class="landing-section" aria-labelledby="t-ventajas">
+        <h2 id="t-ventajas" class="section-title">Un equipo de análisis en un solo flujo</h2>
+        <div class="feature-grid">
+          <article class="feature-card">
+            <span class="feature-icon" aria-hidden="true">◎</span>
+            <h3>Mercado con fuentes</h3>
+            <p>Gemini con Search Grounding busca tamaño de mercado (TAM/SAM/SOM), competidores y normativa con enlaces verificables.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon" aria-hidden="true">∑</span>
+            <h3>Finanzas deterministas</h3>
+            <p>Python calcula P&amp;G a 5 años, flujo de caja libre, punto de equilibrio, VAN, TIR, payback y CAC/LTV. Cero matemáticas de IA.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon" aria-hidden="true">✓</span>
+            <h3>Auditoría automática</h3>
+            <p>Cada cifra del documento se contrasta contra el modelo financiero. Edita los capítulos y vuelve a auditar antes de exportar.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="landing-section" id="como-funciona" aria-labelledby="t-como">
+        <h2 id="t-como" class="section-title">Cinco pasos, cinco minutos</h2>
+        <ol class="how-list">
+          <li><strong>Identidad y problema.</strong> Cuéntanos qué resuelves y a quién.</li>
+          <li><strong>Modelo de negocio y tracción.</strong> Cómo ganas dinero y qué has logrado.</li>
+          <li><strong>Supuestos financieros.</strong> Precio, costos, gastos fijos e inversión.</li>
+          <li><strong>Equipo y uso de fondos.</strong> Fundadores y destino del capital.</li>
+          <li><strong>Generación y revisión.</strong> Los agentes redactan; tú editas y exportas.</li>
+        </ol>
+        <div class="center-cta">
+          <button type="button" class="btn btn-primary btn-lg" data-accion="nuevo-proyecto">Crear mi plan de negocio</button>
+        </div>
+      </section>
+    </section>
+
+    <!-- =====================================================================
+         VISTA 2 · WIZARD
+         ===================================================================== -->
+    <section id="vista-wizard" class="vista" aria-labelledby="wizard-titulo" hidden>
+      <div class="wizard-top">
+        <div class="wizard-top-row">
+          <div class="wizard-top-links">
+            <button type="button" class="btn-link" data-accion="inicio">← Inicio</button>
+            <button type="button" class="btn-link" id="btn-nuevo-wizard" data-accion="nuevo-proyecto-limpio">Nuevo proyecto</button>
+          </div>
+          <p class="wizard-contador" id="wizard-contador">Paso 1 de 5</p>
+        </div>
+        <h1 id="wizard-titulo" class="wizard-title">Nuevo plan de negocio</h1>
+        <progress id="progreso-wizard" max="5" value="1" aria-label="Progreso del asistente">Paso 1 de 5</progress>
+        <ol class="stepper" id="stepper-wizard" aria-label="Pasos del asistente">
+          <li><button type="button" class="stepper-paso" data-ir-paso="1" aria-current="step"><span class="stepper-num">1</span><span class="stepper-txt">Identidad</span></button></li>
+          <li><button type="button" class="stepper-paso" data-ir-paso="2"><span class="stepper-num">2</span><span class="stepper-txt">Modelo</span></button></li>
+          <li><button type="button" class="stepper-paso" data-ir-paso="3"><span class="stepper-num">3</span><span class="stepper-txt">Finanzas</span></button></li>
+          <li><button type="button" class="stepper-paso" data-ir-paso="4"><span class="stepper-num">4</span><span class="stepper-txt">Equipo</span></button></li>
+          <li><button type="button" class="stepper-paso" data-ir-paso="5"><span class="stepper-num">5</span><span class="stepper-txt">Generar</span></button></li>
+        </ol>
+      </div>
+
+      <div class="wizard-grid">
+        <div class="wizard-panel">
+          <form id="form-proyecto" novalidate autocomplete="off">
+            <!-- PASO 1 -->
+            <fieldset class="paso" data-paso="1">
+              <legend class="sr-only">Paso 1: Identidad y problema</legend>
+              <h2 id="titulo-paso-1" tabindex="-1">Identidad y problema</h2>
+              <p class="paso-intro">Define tu proyecto y el problema que resuelves. Esta información abre el resumen ejecutivo.</p>
+              <div class="campos-grid">
+                <div class="campo campo-full">
+                  <div class="label-row">
+                    <label for="nombre_proyecto">Nombre del proyecto</label>
+                    <span class="req-hint" aria-hidden="true">Obligatorio</span>
+                  </div>
+                  <input type="text" id="nombre_proyecto" name="nombre_proyecto" required minlength="2" maxlength="120" placeholder="Ej.: CaféTrazable" aria-describedby="ayuda-nombre_proyecto">
+                  <p class="ayuda" id="ayuda-nombre_proyecto">Así aparecerá en la portada de tu plan.</p>
+                </div>
+
+                <div class="campo">
+                  <div class="label-row">
+                    <label for="sector">Sector</label>
+                    <button type="button" class="tip-btn" popovertarget="tip-sector" aria-label="Ayuda sobre el sector" aria-describedby="tip-sector" aria-expanded="false" style="anchor-name: --tip-sector">?</button>
+                  </div>
+                  <input type="text" id="sector" name="sector" required minlength="2" maxlength="80" list="lista-sectores" placeholder="Ej.: AgTech / SaaS">
+                  <datalist id="lista-sectores">
+                    <option value="AgTech / SaaS"></option>
+                    <option value="Fintech"></option>
+                    <option value="HealthTech"></option>
+                    <option value="EdTech"></option>
+                    <option value="Comercio electrónico"></option>
+                    <option value="Logística"></option>
+                    <option value="Energía y sostenibilidad"></option>
+                    <option value="Servicios profesionales"></option>
+                  </datalist>
+                  <div id="tip-sector" class="tip" popover role="tooltip" style="position-anchor: --tip-sector">
+                    <strong>Elige un sector concreto.</strong> El agente de mercado busca tendencias, competidores y regulación para esa industria. Ej.: «AgTech», «Fintech», «Salud digital».
+                  </div>
+                </div>
+
+                <div class="campo">
+                  <div class="label-row">
+                    <label for="etapa">Etapa del proyecto</label>
+                    <button type="button" class="tip-btn" popovertarget="tip-etapa" aria-label="Ayuda sobre la etapa" aria-describedby="tip-etapa" aria-expanded="false" style="anchor-name: --tip-etapa">?</button>
+                  </div>
+                  <select id="etapa" name="etapa" required>
+                    <option value="idea">Idea / validación</option>
+                    <option value="mvp" selected>MVP en construcción</option>
+                    <option value="traccion_temprana">Tracción temprana</option>
+                    <option value="crecimiento">Crecimiento</option>
+                  </select>
+                  <div id="tip-etapa" class="tip" popover role="tooltip" style="position-anchor: --tip-etapa">
+                    <strong>¿Dónde estás hoy?</strong> «MVP» es un producto mínimo funcionando; «Tracción temprana» implica clientes pagando y evidencia de demanda.
+                  </div>
+                </div>
+
+                <div class="campo">
+                  <label for="pais">País</label>
+                  <input type="text" id="pais" name="pais" required minlength="2" maxlength="80" value="Colombia">
+                </div>
+
+                <div class="campo">
+                  <label for="ciudad">Ciudad</label>
+                  <input type="text" id="ciudad" name="ciudad" maxlength="80" placeholder="Ej.: Bogotá">
+                </div>
+
+                <div class="campo campo-full">
+                  <label for="problema">Problema que resuelves</label>
+                  <textarea id="problema" name="problema" required minlength="10" maxlength="1200" rows="3" placeholder="¿Qué dolor tienen tus clientes hoy y por qué les cuesta resolverlo?" aria-describedby="ayuda-problema"></textarea>
+                  <p class="ayuda" id="ayuda-problema">Mínimo 10 caracteres. Sé específico: clientes, contexto y costo del problema.</p>
+                </div>
+
+                <div class="campo campo-full">
+                  <label for="propuesta_valor">Propuesta de valor</label>
+                  <textarea id="propuesta_valor" name="propuesta_valor" required minlength="10" maxlength="1200" rows="3" placeholder="¿Cómo resuelves el problema mejor que las alternativas actuales?"></textarea>
+                </div>
+
+                <div class="campo campo-full">
+                  <label for="descripcion_producto">Descripción del producto o servicio <span class="opcional">(opcional)</span></label>
+                  <textarea id="descripcion_producto" name="descripcion_producto" maxlength="1500" rows="3" placeholder="Qué construiste o vas a construir, para quién y cómo funciona."></textarea>
+                </div>
+              </div>
+            </fieldset>
+            <!-- PASO 2 -->
+            <fieldset class="paso" data-paso="2" hidden>
+              <legend class="sr-only">Paso 2: Modelo de negocio y tracción</legend>
+              <h2 id="titulo-paso-2" tabindex="-1">Modelo de negocio y tracción</h2>
+              <p class="paso-intro">Explica cómo ganas dinero y qué evidencia tienes hoy. Los agentes usarán esto para la tesis de inversión.</p>
+              <div class="campos-grid">
+                <div class="campo">
+                  <div class="label-row">
+                    <label for="modelo_negocio">Modelo de negocio</label>
+                    <button type="button" class="tip-btn" popovertarget="tip-modelo" aria-label="Ayuda sobre el modelo de negocio" aria-describedby="tip-modelo" aria-expanded="false" style="anchor-name: --tip-modelo">?</button>
+                  </div>
+                  <select id="modelo_negocio" name="modelo_negocio" required>
+                    <option value="suscripcion">Suscripción</option>
+                    <option value="transaccional">Transaccional (comisión por venta)</option>
+                    <option value="marketplace">Marketplace</option>
+                    <option value="servicios">Servicios profesionales</option>
+                    <option value="licenciamiento">Licenciamiento</option>
+                    <option value="otro">Otro</option>
+                  </select>
+                  <div id="tip-modelo" class="tip" popover role="tooltip" style="position-anchor: --tip-modelo">
+                    <strong>¿Cómo entra el dinero?</strong> Suscripción: cobro recurrente mensual. Transaccional: comisión por cada venta. Marketplace: intermedias oferta y demanda. Elige la fuente principal de ingresos.
+                  </div>
+                </div>
+
+                <div class="campo">
+                  <label for="ingresos_mensuales_actuales">Ingresos mensuales actuales <span class="opcional">(opcional)</span></label>
+                  <div class="input-affix">
+                    <span class="afijo" data-moneda-simbolo>$</span>
+                    <input type="number" id="ingresos_mensuales_actuales" name="ingresos_mensuales_actuales" min="0" step="any" inputmode="decimal" placeholder="0">
+                  </div>
+                </div>
+
+                <div class="campo">
+                  <label for="clientes_actuales">Clientes actuales</label>
+                  <input type="number" id="clientes_actuales" name="clientes_actuales" min="0" step="1" inputmode="numeric" placeholder="0">
+                  <p class="ayuda">Si aún no facturas, escribe 0.</p>
+                </div>
+
+                <div class="campo campo-full">
+                  <label for="descripcion_modelo">Descripción del modelo <span class="opcional">(opcional)</span></label>
+                  <textarea id="descripcion_modelo" name="descripcion_modelo" maxlength="1200" rows="3" placeholder="Planes, precios, cómo cobras y renovación. Ej.: suscripción mensual por finca activa con plan premium para exportadores."></textarea>
+                </div>
+
+                <div class="campo campo-full">
+                  <label for="traccion">Tracción y validación <span class="opcional">(opcional)</span></label>
+                  <textarea id="traccion" name="traccion" maxlength="1200" rows="3" placeholder="Clientes activos, pilotos, cartas de intención, alianzas o hitos de producto."></textarea>
+                </div>
+              </div>
+            </fieldset>
+
+            <!-- PASO 3 -->
+            <fieldset class="paso" data-paso="3" hidden>
+              <legend class="sr-only">Paso 3: Supuestos financieros</legend>
+              <h2 id="titulo-paso-3" tabindex="-1">Supuestos financieros</h2>
+              <p class="paso-intro">Estos números alimentan el motor determinista. El resumen de la derecha se recalcula automáticamente.</p>
+              <div class="campos-grid">
+                <div class="campo">
+                  <label for="moneda">Moneda</label>
+                  <select id="moneda" name="moneda" required>
+                    <option value="COP">Pesos colombianos (COP)</option>
+                    <option value="USD">Dólares estadounidenses (USD)</option>
+                  </select>
+                </div>
+
+                <div class="campo">
+                  <div class="label-row">
+                    <label for="precio_promedio">Precio promedio por cliente / mes</label>
+                    <button type="button" class="tip-btn" popovertarget="tip-precio" aria-label="Ayuda sobre el precio promedio" aria-describedby="tip-precio" aria-expanded="false" style="anchor-name: --tip-precio">?</button>
+                  </div>
+                  <div class="input-affix">
+                    <span class="afijo" data-moneda-simbolo>$</span>
+                    <input type="number" id="precio_promedio" name="precio_promedio" required min="0.01" step="any" inputmode="decimal" placeholder="450000">
+                  </div>
+                  <div id="tip-precio" class="tip" popover role="tooltip" style="position-anchor: --tip-precio">
+                    <strong>Ingreso mensual por cliente o transacción.</strong> Ej.: una suscripción de <strong>$450.000 COP</strong> al mes, o <strong>US$49</strong> si cobras en dólares. Si tu ticket varía, usa el promedio ponderado.
+                  </div>
+                </div>
+
+                <div class="campo">
+                  <div class="label-row">
+                    <label for="costo_unitario">Costo variable por cliente / mes</label>
+                    <button type="button" class="tip-btn" popovertarget="tip-costo" aria-label="Ayuda sobre el costo unitario" aria-describedby="tip-costo" aria-expanded="false" style="anchor-name: --tip-costo">?</button>
+                  </div>
+                  <div class="input-affix">
+                    <span class="afijo" data-moneda-simbolo>$</span>
+                    <input type="number" id="costo_unitario" name="costo_unitario" required min="0" step="any" inputmode="decimal" placeholder="90000">
+                  </div>
+                  <div id="tip-costo" class="tip" popover role="tooltip" style="position-anchor: --tip-costo">
+                    <strong>Lo que te cuesta atender a un cliente.</strong> Incluye hosting, pasarela de pagos, insumos o soporte directo. Ej.: <strong>$90.000 COP</strong> por finca al mes. No incluyas gastos fijos.
+                  </div>
+                </div>
+
+                <div class="campo">
+                  <div class="label-row">
+                    <label for="clientes_iniciales">Clientes al iniciar la proyección</label>
+                    <button type="button" class="tip-btn" popovertarget="tip-clientes" aria-label="Ayuda sobre los clientes iniciales" aria-describedby="tip-clientes" aria-expanded="false" style="anchor-name: --tip-clientes">?</button>
+                  </div>
+                  <input type="number" id="clientes_iniciales" name="clientes_iniciales" required min="1" step="1" inputmode="numeric" placeholder="12">
+                  <div id="tip-clientes" class="tip" popover role="tooltip" style="position-anchor: --tip-clientes">
+                    <strong>Punto de partida del mes 1.</strong> Usa tus clientes activos actuales. Ej.: <strong>12 fincas</strong> pagando hoy. Debe ser al menos 1 para proyectar.
+                  </div>
+                </div>
+
+                <div class="campo">
+                  <div class="label-row">
+                    <label for="crecimiento_mensual">Crecimiento mensual de clientes</label>
+                    <button type="button" class="tip-btn" popovertarget="tip-crecimiento" aria-label="Ayuda sobre el crecimiento mensual" aria-describedby="tip-crecimiento" aria-expanded="false" style="anchor-name: --tip-crecimiento">?</button>
+                  </div>
+                  <div class="input-affix input-sufix">
+                    <input type="number" id="crecimiento_mensual" name="crecimiento_mensual" required min="0" max="100" step="any" inputmode="decimal" placeholder="8">
+                    <span class="afijo afijo-der">%</span>
+                  </div>
+                  <div id="tip-crecimiento" class="tip" popover role="tooltip" style="position-anchor: --tip-crecimiento">
+                    <strong>Nuevos clientes cada mes (bruto).</strong> Ej.: <strong>8&nbsp;%</strong> mensual significa que de 100 clientes consigues 8 nuevos. El crecimiento neto resta el churn.
+                  </div>
+                </div>
+
+                <div class="campo">
+                  <div class="label-row">
+                    <label for="churn_mensual">Churn mensual (cancelación)</label>
+                    <button type="button" class="tip-btn" popovertarget="tip-churn" aria-label="Ayuda sobre el churn mensual" aria-describedby="tip-churn" aria-expanded="false" style="anchor-name: --tip-churn">?</button>
+                  </div>
+                  <div class="input-affix input-sufix">
+                    <input type="number" id="churn_mensual" name="churn_mensual" required min="0" max="100" step="any" inputmode="decimal" placeholder="2">
+                    <span class="afijo afijo-der">%</span>
+                  </div>
+                  <div id="tip-churn" class="tip" popover role="tooltip" style="position-anchor: --tip-churn">
+                    <strong>Porcentaje de clientes que cancelan cada mes.</strong> Ej.: <strong>2&nbsp;%</strong> equivale a una vida promedio de 50 meses. Un churn de 5&nbsp;% o más suele indicar riesgo de retención.
+                  </div>
+                </div>
+
+                <div class="campo">
+                  <div class="label-row">
+                    <label for="gastos_fijos_mensuales">Gastos fijos mensuales</label>
+                    <button type="button" class="tip-btn" popovertarget="tip-fijos" aria-label="Ayuda sobre los gastos fijos" aria-describedby="tip-fijos" aria-expanded="false" style="anchor-name: --tip-fijos">?</button>
+                  </div>
+                  <div class="input-affix">
+                    <span class="afijo" data-moneda-simbolo>$</span>
+                    <input type="number" id="gastos_fijos_mensuales" name="gastos_fijos_mensuales" required min="0" step="any" inputmode="decimal" placeholder="9500000">
+                  </div>
+                  <div id="tip-fijos" class="tip" popover role="tooltip" style="position-anchor: --tip-fijos">
+                    <strong>Nómina, arriendo, software y administración.</strong> Todo lo que pagas aunque no vendas. Ej.: equipo de 4 personas y oficina por <strong>$9.500.000 COP</strong> al mes. El modelo los incrementa 5&nbsp;% anual.
+                  </div>
+                </div>
+
+                <div class="campo">
+                  <div class="label-row">
+                    <label for="inversion_inicial">Inversión inicial (año 0)</label>
+                    <button type="button" class="tip-btn" popovertarget="tip-inversion" aria-label="Ayuda sobre la inversión inicial" aria-describedby="tip-inversion" aria-expanded="false" style="anchor-name: --tip-inversion">?</button>
+                  </div>
+                  <div class="input-affix">
+                    <span class="afijo" data-moneda-simbolo>$</span>
+                    <input type="number" id="inversion_inicial" name="inversion_inicial" required min="0" step="any" inputmode="decimal" placeholder="45000000">
+                  </div>
+                  <div id="tip-inversion" class="tip" popover role="tooltip" style="position-anchor: --tip-inversion">
+                    <strong>Capital ya invertido o requerido para arrancar.</strong> Desarrollo de producto, equipos y capital de trabajo inicial. Ej.: <strong>$45.000.000 COP</strong>. Es la salida del flujo en el año 0 para calcular VAN y TIR.
+                  </div>
+                </div>
+
+                <div class="campo">
+                  <div class="label-row">
+                    <label for="capital_solicitado">Capital a levantar</label>
+                    <button type="button" class="tip-btn" popovertarget="tip-capital" aria-label="Ayuda sobre el capital solicitado" aria-describedby="tip-capital" aria-expanded="false" style="anchor-name: --tip-capital">?</button>
+                  </div>
+                  <div class="input-affix">
+                    <span class="afijo" data-moneda-simbolo>$</span>
+                    <input type="number" id="capital_solicitado" name="capital_solicitado" required min="0.01" step="any" inputmode="decimal" placeholder="350000000">
+                  </div>
+                  <div id="tip-capital" class="tip" popover role="tooltip" style="position-anchor: --tip-capital">
+                    <strong>Monto que buscas en esta ronda.</strong> Ej.: <strong>$350.000.000 COP</strong> (unos US$85.000) para 18 meses de operación. El uso de fondos del paso 4 se reparte sobre este monto.
+                  </div>
+                </div>
+
+                <div class="campo">
+                  <div class="label-row">
+                    <label for="cac">CAC (costo de adquisición)</label>
+                    <button type="button" class="tip-btn" popovertarget="tip-cac" aria-label="Ayuda sobre el CAC" aria-describedby="tip-cac" aria-expanded="false" style="anchor-name: --tip-cac">?</button>
+                  </div>
+                  <div class="input-affix">
+                    <span class="afijo" data-moneda-simbolo>$</span>
+                    <input type="number" id="cac" name="cac" min="0" step="any" inputmode="decimal" placeholder="1800000">
+                  </div>
+                  <div id="tip-cac" class="tip" popover role="tooltip" style="position-anchor: --tip-cac">
+                    <strong>Cuánto cuesta conseguir un cliente.</strong> Incluye pauta, fuerza de ventas y comisiones. Ej.: <strong>$1.800.000 COP</strong> por finca. Compáralo con el LTV: un LTV/CAC mayor a 3x es saludable.
+                  </div>
+                </div>
+
+                <div class="campo">
+                  <div class="label-row">
+                    <label for="tasa_descuento">Tasa de descuento anual</label>
+                    <button type="button" class="tip-btn" popovertarget="tip-tasa" aria-label="Ayuda sobre la tasa de descuento" aria-describedby="tip-tasa" aria-expanded="false" style="anchor-name: --tip-tasa">?</button>
+                  </div>
+                  <div class="input-affix input-sufix">
+                    <input type="number" id="tasa_descuento" name="tasa_descuento" required min="0" max="100" step="any" inputmode="decimal" placeholder="28">
+                    <span class="afijo afijo-der">%</span>
+                  </div>
+                  <div id="tip-tasa" class="tip" popover role="tooltip" style="position-anchor: --tip-tasa">
+                    <strong>Rentabilidad mínima exigida al proyecto.</strong> En Colombia, el costo de capital de un emprendimiento suele ubicarse entre <strong>20&nbsp;% y 35&nbsp;%</strong> anual. Ej.: 28&nbsp;% para una startup en etapa MVP.
+                  </div>
+                </div>
+              </div>
+            </fieldset>
+
+            <!-- PASO 4 -->
+            <fieldset class="paso" data-paso="4" hidden>
+              <legend class="sr-only">Paso 4: Equipo y uso de fondos</legend>
+              <h2 id="titulo-paso-4" tabindex="-1">Equipo y uso de fondos</h2>
+              <p class="paso-intro">Presenta al equipo fundador y define cómo se repartirá el capital solicitado. Los porcentajes deben sumar 100&nbsp;%.</p>
+
+              <div class="bloque">
+                <div class="bloque-head">
+                  <h3>Equipo fundador</h3>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-agregar-fundador">+ Añadir fundador</button>
+                </div>
+                <p class="ayuda">Máximo 6 fundadores. El rol y la experiencia alimentan la sección de equipo del plan.</p>
+                <div id="fundadores-lista" class="fundadores-lista"></div>
+              </div>
+
+              <div class="bloque">
+                <div class="bloque-head">
+                  <h3>Uso de fondos</h3>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-uso-default">Restablecer sugerido</button>
+                </div>
+                <p class="ayuda">Distribuye el 100&nbsp;% del capital solicitado. Cada monto se muestra sobre el capital del paso 3.</p>
+                <div id="uso-fondos-lista" class="uso-lista">
+                  <div class="uso-fila" data-uso-fila="equipo">
+                    <label for="uso-equipo-num">Equipo y talento</label>
+                    <input type="range" id="uso-equipo-range" class="uso-range" min="0" max="100" step="1" value="30" data-uso-range="equipo" aria-label="Equipo y talento, deslizador">
+                    <div class="uso-num-wrap"><input type="number" class="uso-num" id="uso-equipo-num" min="0" max="100" step="0.5" value="30" data-uso="equipo" inputmode="decimal"><span>%</span></div>
+                    <p class="uso-monto" data-uso-monto="equipo">—</p>
+                  </div>
+                  <div class="uso-fila" data-uso-fila="producto_tecnologia">
+                    <label for="uso-producto_tecnologia-num">Producto y tecnología</label>
+                    <input type="range" id="uso-producto_tecnologia-range" class="uso-range" min="0" max="100" step="1" value="25" data-uso-range="producto_tecnologia" aria-label="Producto y tecnología, deslizador">
+                    <div class="uso-num-wrap"><input type="number" class="uso-num" id="uso-producto_tecnologia-num" min="0" max="100" step="0.5" value="25" data-uso="producto_tecnologia" inputmode="decimal"><span>%</span></div>
+                    <p class="uso-monto" data-uso-monto="producto_tecnologia">—</p>
+                  </div>
+                  <div class="uso-fila" data-uso-fila="marketing_ventas">
+                    <label for="uso-marketing_ventas-num">Marketing y ventas</label>
+                    <input type="range" id="uso-marketing_ventas-range" class="uso-range" min="0" max="100" step="1" value="20" data-uso-range="marketing_ventas" aria-label="Marketing y ventas, deslizador">
+                    <div class="uso-num-wrap"><input type="number" class="uso-num" id="uso-marketing_ventas-num" min="0" max="100" step="0.5" value="20" data-uso="marketing_ventas" inputmode="decimal"><span>%</span></div>
+                    <p class="uso-monto" data-uso-monto="marketing_ventas">—</p>
+                  </div>
+                  <div class="uso-fila" data-uso-fila="operaciones">
+                    <label for="uso-operaciones-num">Operaciones</label>
+                    <input type="range" id="uso-operaciones-range" class="uso-range" min="0" max="100" step="1" value="10" data-uso-range="operaciones" aria-label="Operaciones, deslizador">
+                    <div class="uso-num-wrap"><input type="number" class="uso-num" id="uso-operaciones-num" min="0" max="100" step="0.5" value="10" data-uso="operaciones" inputmode="decimal"><span>%</span></div>
+                    <p class="uso-monto" data-uso-monto="operaciones">—</p>
+                  </div>
+                  <div class="uso-fila" data-uso-fila="legal_administrativo">
+                    <label for="uso-legal_administrativo-num">Legal y administrativo</label>
+                    <input type="range" id="uso-legal_administrativo-range" class="uso-range" min="0" max="100" step="1" value="5" data-uso-range="legal_administrativo" aria-label="Legal y administrativo, deslizador">
+                    <div class="uso-num-wrap"><input type="number" class="uso-num" id="uso-legal_administrativo-num" min="0" max="100" step="0.5" value="5" data-uso="legal_administrativo" inputmode="decimal"><span>%</span></div>
+                    <p class="uso-monto" data-uso-monto="legal_administrativo">—</p>
+                  </div>
+                  <div class="uso-fila" data-uso-fila="reserva">
+                    <label for="uso-reserva-num">Reserva / capital de trabajo</label>
+                    <input type="range" id="uso-reserva-range" class="uso-range" min="0" max="100" step="1" value="10" data-uso-range="reserva" aria-label="Reserva y capital de trabajo, deslizador">
+                    <div class="uso-num-wrap"><input type="number" class="uso-num" id="uso-reserva-num" min="0" max="100" step="0.5" value="10" data-uso="reserva" inputmode="decimal"><span>%</span></div>
+                    <p class="uso-monto" data-uso-monto="reserva">—</p>
+                  </div>
+                </div>
+                <p class="uso-total" id="uso-total" role="status" aria-live="polite">Total asignado: <strong>100&nbsp;%</strong></p>
+              </div>
+            </fieldset>
+
+            <!-- PASO 5 -->
+            <fieldset class="paso" data-paso="5" hidden>
+              <legend class="sr-only">Paso 5: Generación y revisión</legend>
+              <h2 id="titulo-paso-5" tabindex="-1">Generación y revisión</h2>
+              <p class="paso-intro">El orquestador ejecuta los agentes en secuencia y guarda cada avance. Puedes revisar y editar el plan antes de exportar.</p>
+
+              <div class="resumen-paso5" id="resumen-paso5" aria-label="Resumen de los datos ingresados"></div>
+
+              <div class="ejecucion-caja">
+                <div class="ejecucion-head">
+                  <div>
+                    <h3>Orquestador multi-agente</h3>
+                    <p class="ayuda" id="estado-ejecucion" role="status" aria-live="polite">Listo para comenzar. Verifica el resumen y pulsa «Generar plan».</p>
+                  </div>
+                  <button type="button" class="btn btn-primary" id="btn-generar">Generar plan</button>
+                </div>
+                <progress id="progreso-pipeline" max="100" value="0" aria-label="Progreso de la generación">0 %</progress>
+                <ol class="pipeline-stepper" id="stepper-ejecucion" aria-label="Fases de generación">
+                  <li data-fase="extraccion"><span class="fase-icono" aria-hidden="true"></span><div><strong>1 · Ingesta y validación</strong><span>Mistral estructura tus datos y detecta vacíos.</span></div></li>
+                  <li data-fase="mercado"><span class="fase-icono" aria-hidden="true"></span><div><strong>2 · Investigación de mercado</strong><span>Gemini con Search Grounding busca TAM/SAM/SOM, competidores y fuentes.</span></div></li>
+                  <li data-fase="finanzas"><span class="fase-icono" aria-hidden="true"></span><div><strong>3 · Motor financiero</strong><span>Python calcula VAN, TIR, payback, punto de equilibrio y unit economics.</span></div></li>
+                  <li data-fase="editorial"><span class="fase-icono" aria-hidden="true"></span><div><strong>4 · Estrategia, redacción y auditoría</strong><span>NVIDIA Build y Mistral redactan; el auditor verifica cada cifra contra Python.</span></div></li>
+                  <li data-fase="listo"><span class="fase-icono" aria-hidden="true"></span><div><strong>5 · Listo para revisión</strong><span>Edita capítulos, revisa la auditoría y exporta Word, Excel o PDF.</span></div></li>
+                </ol>
+                <div class="error-ejecucion" id="error-ejecucion" role="alert" hidden></div>
+                <div class="acciones-post" id="acciones-post-pipeline" hidden>
+                  <button type="button" class="btn btn-primary btn-lg" id="btn-ver-resultados">Revisar plan y exportar</button>
+                  <p class="ayuda">Tu plan quedó guardado. Puedes volver cuando quieras.</p>
+                </div>
+              </div>
+            </fieldset>
+          </form>
+
+          <div class="wizard-nav" id="wizard-nav">
+            <button type="button" class="btn btn-secondary" id="btn-anterior">← Anterior</button>
+            <span class="wizard-nav-paso" id="wizard-nav-paso">Paso 1 de 5</span>
+            <button type="button" class="btn btn-primary" id="btn-siguiente">Siguiente →</button>
+          </div>
+        </div>
+
+        <aside class="resumen-vivo" aria-labelledby="titulo-resumen-vivo">
+          <div class="resumen-head">
+            <div>
+              <h2 id="titulo-resumen-vivo">Resumen financiero en vivo</h2>
+              <p class="resumen-sub">Cálculo 100&nbsp;% Python · se actualiza al escribir</p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-ejemplo" data-accion="ejemplo">Cargar ejemplo</button>
+          </div>
+          <div class="kpi-grid kpi-grid-vivo" aria-label="Indicadores financieros en vivo">
+            <article class="kpi"><p class="kpi-label">VAN</p><p class="kpi-valor" id="kpi-van">—</p><p class="kpi-sub">Valor actual neto a 5 años</p></article>
+            <article class="kpi"><p class="kpi-label">TIR</p><p class="kpi-valor" id="kpi-tir">—</p><p class="kpi-sub">Tasa interna de retorno</p></article>
+            <article class="kpi"><p class="kpi-label">Payback</p><p class="kpi-valor" id="kpi-payback">—</p><p class="kpi-sub">Recuperación de la inversión</p></article>
+            <article class="kpi"><p class="kpi-label">Punto de equilibrio</p><p class="kpi-valor" id="kpi-equilibrio">—</p><p class="kpi-sub" id="kpi-equilibrio-sub">Clientes por mes</p></article>
+            <article class="kpi"><p class="kpi-label">LTV / CAC</p><p class="kpi-valor" id="kpi-ltvcac">—</p><p class="kpi-sub">Retorno por cliente adquirido</p></article>
+            <article class="kpi"><p class="kpi-label">Capital solicitado</p><p class="kpi-valor" id="kpi-capital">—</p><p class="kpi-sub">Monto a levantar</p></article>
+          </div>
+          <p class="sim-estado" id="sim-estado" role="status" aria-live="polite">Completa los supuestos financieros del paso 3 para ver tu proyección.</p>
+          <ul class="sim-errores" id="sim-errores" hidden></ul>
+          <div class="guia-paso" id="guia-paso">
+            <p class="guia-eyebrow">Guía del paso</p>
+            <h3 id="guia-titulo">Identidad y problema</h3>
+            <p id="guia-texto">Describe el proyecto con claridad. Un inversionista debe entender en 30 segundos qué haces y para quién.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+    <!-- =====================================================================
+         VISTA 3 · RESULTADOS
+         ===================================================================== -->
+    <section id="vista-resultados" class="vista" aria-labelledby="res-titulo" hidden>
+      <div class="resultados-top">
+        <div class="resultados-titulo">
+          <button type="button" class="btn-link" data-accion="volver-wizard">← Volver al asistente</button>
+          <p class="eyebrow">Plan de negocio y libro financiero</p>
+          <h1 id="res-titulo">Plan de negocio</h1>
+          <div class="res-meta">
+            <span class="pill" id="res-estado">Completado</span>
+            <span id="res-meta-texto"></span>
+          </div>
+        </div>
+        <div class="res-acciones" role="group" aria-label="Exportar plan">
+          <button type="button" class="btn btn-primary js-export" data-export="docx">Descargar Word</button>
+          <button type="button" class="btn btn-secondary js-export" data-export="xlsx">Descargar Excel</button>
+          <button type="button" class="btn btn-secondary js-export" data-export="pdf">Descargar PDF</button>
+          <button type="button" class="btn btn-ghost" id="btn-nuevo-proyecto">Nuevo proyecto</button>
+        </div>
+      </div>
+
+      <nav class="res-subnav" aria-label="Secciones del plan">
+        <a href="#sec-diagnostico">Diagnóstico</a>
+        <a href="#sec-finanzas">Finanzas</a>
+        <a href="#sec-mercado">Mercado</a>
+        <a href="#sec-estrategia">Estrategia</a>
+        <a href="#sec-editorial">Plan editable</a>
+        <a href="#sec-pitch">Pitch</a>
+        <a href="#sec-exportar">Exportar</a>
+      </nav>
+
+      <div id="res-cargando" class="loading-box" hidden>
+        <span class="spinner" aria-hidden="true"></span>
+        <p>Cargando el plan guardado…</p>
+      </div>
+
+      <div id="res-contenido" hidden>
+        <div id="res-banners" class="banners-stack"></div>
+        <div id="res-kpis" class="kpi-grid kpi-grid-res" aria-label="Indicadores clave"></div>
+
+        <section id="sec-diagnostico" class="card res-card" aria-labelledby="h-diag">
+          <h2 id="h-diag">Diagnóstico del proyecto</h2>
+          <div id="diag-contenido"></div>
+        </section>
+
+        <section id="sec-finanzas" class="card res-card" aria-labelledby="h-fin">
+          <h2 id="h-fin">Proyección financiera</h2>
+          <p class="res-lead">Modelo determinista a 5 años · impuesto de renta 35&nbsp;% con arrastre de pérdidas · valor terminal con crecimiento de Gordon (2&nbsp;%).</p>
+          <div class="fin-bloque">
+            <h3>Flujo de caja libre proyectado</h3>
+            <figure class="grafico-figura" id="fin-grafico">
+              <div id="fin-grafico-svg" class="grafico-wrap"></div>
+              <figcaption>Flujo de caja libre anual (cifras en la moneda del proyecto). La tabla siguiente ofrece los mismos datos de forma accesible.</figcaption>
+            </figure>
+          </div>
+          <div class="fin-bloque">
+            <h3>Estado de resultados y flujo de caja</h3>
+            <div id="fin-tabla-proyeccion" class="tabla-wrap"></div>
+          </div>
+          <div class="fin-bloque">
+            <h3>Unit economics y punto de equilibrio</h3>
+            <div id="fin-unit" class="mini-grid"></div>
+            <div id="fin-advertencias"></div>
+          </div>
+          <div class="fin-bloque">
+            <h3>Uso de fondos</h3>
+            <div id="fin-uso" class="tabla-wrap"></div>
+          </div>
+          <div class="fin-bloque">
+            <h3>Supuestos y notas metodológicas</h3>
+            <div id="fin-supuestos" class="supuestos-grid"></div>
+            <div id="fin-notas"></div>
+          </div>
+        </section>
+
+        <section id="sec-mercado" class="card res-card" aria-labelledby="h-mercado">
+          <h2 id="h-mercado">Mercado y competencia</h2>
+          <div id="mercado-contenido"></div>
+        </section>
+
+        <section id="sec-estrategia" class="card res-card" aria-labelledby="h-estrategia">
+          <h2 id="h-estrategia">Estrategia y tesis de inversión</h2>
+          <div id="estrategia-contenido"></div>
+        </section>
+
+        <section id="sec-editorial" class="card res-card" aria-labelledby="h-editorial">
+          <div class="card-head-row">
+            <div>
+              <h2 id="h-editorial">Plan de negocio editable</h2>
+              <p class="res-lead">Revisa y ajusta los capítulos. Al guardar, el auditor vuelve a comprobar que las cifras coincidan con el motor financiero.</p>
+            </div>
+            <div class="editorial-acciones">
+              <button type="button" class="btn btn-primary" id="btn-guardar-editorial">Guardar y auditar</button>
+              <button type="button" class="btn btn-ghost" id="btn-descartar-editorial" hidden>Descartar cambios</button>
+            </div>
+          </div>
+          <div id="auditoria-panel" class="auditoria-panel" role="status" aria-live="polite"></div>
+          <p class="editorial-estado" id="editorial-estado" role="status" aria-live="polite"></p>
+          <div class="campo">
+            <label for="titulo-plan">Título del plan</label>
+            <input type="text" id="titulo-plan" maxlength="200">
+          </div>
+          <div id="capitulos-lista" class="capitulos-lista"></div>
+        </section>
+
+        <section id="sec-pitch" class="card res-card" aria-labelledby="h-pitch">
+          <h2 id="h-pitch">Guion para pitch deck</h2>
+          <p class="res-lead">Diapositivas sugeridas con puntos clave y notas del expositor.</p>
+          <div id="pitch-lista" class="pitch-grid"></div>
+        </section>
+
+        <section id="sec-exportar" class="card res-card" aria-labelledby="h-exportar">
+          <h2 id="h-exportar">Exportar entregables</h2>
+          <p class="res-lead">Los archivos se generan al momento en el almacenamiento temporal del servidor y se descargan directamente.</p>
+          <div class="export-grid">
+            <article class="export-card">
+              <h3>Plan de negocio · Word</h3>
+              <p>Documento ejecutivo con portada, resumen financiero, capítulos, fuentes, auditoría, guion de pitch y anexo.</p>
+              <button type="button" class="btn btn-primary js-export" data-export="docx">Descargar .docx</button>
+            </article>
+            <article class="export-card">
+              <h3>Libro financiero · Excel</h3>
+              <p>Hojas de portada, supuestos, P&amp;G proyectado, flujo de caja, unit economics y uso de fondos.</p>
+              <button type="button" class="btn btn-primary js-export" data-export="xlsx">Descargar .xlsx</button>
+            </article>
+            <article class="export-card">
+              <h3>Documento ejecutivo · PDF</h3>
+              <p>Misma estructura del documento Word, listo para compartir con inversionistas o jurados.</p>
+              <button type="button" class="btn btn-primary js-export" data-export="pdf">Descargar .pdf</button>
+            </article>
+          </div>
+          <p class="ayuda" id="export-estado" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+    </section>
+
+    <template id="tpl-fundador">
+      <div class="fundador-fila">
+        <div class="campo">
+          <label>Nombre completo</label>
+          <input type="text" data-fundador="nombre" maxlength="120" placeholder="Ej.: Mariana Gómez">
+        </div>
+        <div class="campo">
+          <label>Rol</label>
+          <input type="text" data-fundador="rol" maxlength="120" placeholder="Ej.: CEO — Estrategia y comercial">
+        </div>
+        <div class="campo campo-full">
+          <label>Experiencia relevante</label>
+          <textarea data-fundador="experiencia" maxlength="600" rows="2" placeholder="Años en el sector, logros y responsabilidades previas."></textarea>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm btn-quitar-fundador" aria-label="Quitar fundador">Quitar</button>
+      </div>
+    </template>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p><strong>Progresio Engine</strong> · Planes de negocio con cifras auditadas.</p>
+      <p>Cálculos financieros deterministas en Python. Investigación y redacción asistidas por IA con revisión humana.</p>
+    </div>
+  </footer>
+
+  <div id="anuncios" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script src="/js/app.js" defer></script>
+</body>
+</html>
