@@ -102,6 +102,9 @@ class Settings:
     gemini_api_key: str | None = None
     nvidia_nim_api_key: str | None = None
     mistral_api_key: str | None = None
+    session_secret: str = "development-only-change-me"
+    admin_secret: str = ""
+    bre_b_key: str = ""
     database_url: str = ""
     llm_timeout_seconds: float = 18.0
     cors_origins: tuple[str, ...] = ("*",)
@@ -179,6 +182,9 @@ def get_settings() -> Settings:
         gemini_api_key=(os.getenv("GEMINI_API_KEY") or "").strip() or None,
         nvidia_nim_api_key=(os.getenv("NVIDIA_NIM_API_KEY") or "").strip() or None,
         mistral_api_key=(os.getenv("MISTRAL_API_KEY") or "").strip() or None,
+        session_secret=(os.getenv("SESSION_SECRET") or "development-only-change-me").strip(),
+        admin_secret=(os.getenv("ADMIN_SECRET") or "").strip(),
+        bre_b_key=(os.getenv("BRE_B_KEY") or "").strip(),
         database_url=(os.getenv("DATABASE_URL") or "").strip(),
         llm_timeout_seconds=_env_float("LLM_TIMEOUT_SECONDS", 18.0),
         cors_origins=origins,

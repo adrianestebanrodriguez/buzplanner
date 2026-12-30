@@ -23,6 +23,7 @@
       else if (v === true) el.setAttribute(k, '');
       else el.setAttribute(k, String(v));
     }
+
     for (const c of children.flat(Infinity)) {
       if (c === null || c === undefined || c === false) continue;
       el.append(c instanceof Node ? c : document.createTextNode(String(c)));
@@ -91,6 +92,8 @@
     editorialGuardando: false,
     exportando: null,
     creandoProyecto: false,
+    cliente: null,
+    registroPendiente: null,
     capitulosAbiertos: new Set(),
   };
 
@@ -251,6 +254,7 @@
     $('#vista-inicio').hidden = nombre !== 'inicio';
     $('#vista-wizard').hidden = nombre !== 'wizard';
     $('#vista-resultados').hidden = nombre !== 'resultados';
+    $('#vista-pago').hidden = nombre !== 'pago';
     const cta = $('#btn-header-cta');
     if (cta) cta.hidden = nombre !== 'inicio';
     document.body.classList.toggle('vista-wizard-activa', nombre === 'wizard');
@@ -819,9 +823,22 @@
 
   async function asegurarProyecto() {
     if (state.proyectoId && state.proyecto) return state.proyecto;
+    if (!state.cliente) {
+      try {
+        const data = await api('/api/clientes/me');
+        state.cliente = data.cliente;
+      } catch {
+        mostrarRegistro(() => abrirWizard());
+        return;
+      }
+    }
     if (state.proyectoId) {
       const data = await api(`/api/proyectos/${encodeURIComponent(state.proyectoId)}`);
       state.proyecto = data.proyecto;
+      if (!data.proyecto.paid) {
+        mostrarPago();
+        return;
+      }
       registrarProyecto(state.proyectoId);
       return data.proyecto;
     }
@@ -1262,6 +1279,78 @@
   // -------------------------------------------------------------------------
   //  Resultados: carga y render principal
   // -------------------------------------------------------------------------
+  function mostrarRegistro(callback = null) {
+    state.registroPendiente = callback;
+    const dialog = $('#dialog-registro');
+    if (dialog && !dialog.open) dialog.showModal();
+  }
+
+  async function registrarCliente(ev) {
+    ev.preventDefault();
+    const nombre = $('#registro-nombre')?.value.trim() || '';
+    const email = $('#registro-email')?.value.trim() || '';
+    const whatsapp = $('#registro-whatsapp')?.value.trim() || '';
+    const estado = $('#registro-estado');
+    if (nombre.length < 2 || !email.includes('@') || whatsapp.length < 7) {
+      if (estado) estado.textContent = 'Completa nombre, correo y WhatsApp válidos.';
+      return;
+    }
+    try {
+      const data = await api('/api/clientes/registrar', {
+        method: 'POST',
+        body: { nombre, email, whatsapp },
+      });
+      state.cliente = data.cliente;
+      const dialog = $('#dialog-registro');
+      if (dialog?.open) dialog.close();
+      const callback = state.registroPendiente;
+      state.registroPendiente = null;
+      if (callback) callback();
+    } catch (err) {
+      if (estado) estado.textContent = err instanceof ApiError ? err.message : 'No se pudo registrar.';
+    }
+  }
+
+  async function mostrarPago() {
+    if (!state.proyectoId) return;
+    mostrarVista('pago');
+    const keyEl = $('#pago-breb-key');
+    const estado = $('#pago-estado');
+    try {
+      const data = await api(`/api/proyectos/${encodeURIComponent(state.proyectoId)}/pago/solicitar`, { method: 'POST' });
+      if (keyEl) keyEl.textContent = data.pago.bre_b_key || 'Llave Bre-B pendiente de configuración';
+      if (data.pago.estado === 'approved') {
+        if (estado) estado.textContent = 'Pago aprobado. Desbloqueando tu plan…';
+        verResultados();
+      } else if (data.pago.estado === 'pending' && data.pago.referencia) {
+        if (estado) estado.textContent = 'Comprobante enviado. Espera la aprobación manual.';
+      }
+    } catch (err) {
+      if (estado) estado.textContent = err instanceof ApiError ? err.message : 'No se pudo preparar el pago.';
+    }
+  }
+
+  async function enviarComprobante(ev) {
+    ev.preventDefault();
+    const referencia = $('#pago-referencia')?.value.trim() || '';
+    const nota = $('#pago-nota')?.value.trim() || '';
+    const estado = $('#pago-estado');
+    if (!referencia) {
+      if (estado) estado.textContent = 'Registra la referencia de la transferencia.';
+      return;
+    }
+    try {
+      await api(`/api/proyectos/${encodeURIComponent(state.proyectoId)}/pago/comprobante`, {
+        method: 'POST',
+        body: { referencia, nota },
+      });
+      if (estado) estado.textContent = 'Comprobante enviado. Espera la aprobación manual antes de descargar.';
+      toast('Comprobante enviado.', 'ok');
+    } catch (err) {
+      if (estado) estado.textContent = err instanceof ApiError ? err.message : 'No se pudo enviar el comprobante.';
+    }
+  }
+
   async function verResultados() {
     if (!state.proyectoId) return;
     if (state.editorialDirty && !window.confirm('Tienes cambios sin guardar en los capítulos. ¿Quieres salir sin guardar?')) return;
@@ -1273,6 +1362,10 @@
     try {
       const data = await api(`/api/proyectos/${encodeURIComponent(state.proyectoId)}`);
       state.proyecto = data.proyecto;
+      if (!data.proyecto.paid) {
+        mostrarPago();
+        return;
+      }
       const ed = data.proyecto?.estado_pipeline?.resultados?.editorial;
       if (!ed) {
         toast('Aún no hay un plan generado. Completa la generación en el paso 5.', 'error');
@@ -2249,6 +2342,15 @@
 
   async function abrirWizard() {
     if (state.ejecutando) return;
+    if (!state.cliente) {
+      try {
+        const data = await api('/api/clientes/me');
+        state.cliente = data.cliente;
+      } catch {
+        mostrarRegistro(() => abrirWizard());
+        return;
+      }
+    }
     if (state.proyectoId) {
       try {
         await cargarProyecto(state.proyectoId, { irAlWizard: true });
@@ -2295,6 +2397,15 @@
   }
 
   async function cargarEjemplo({ desdeWizard = false } = {}) {
+    if (!state.cliente) {
+      try {
+        const data = await api('/api/clientes/me');
+        state.cliente = data.cliente;
+      } catch {
+        mostrarRegistro(() => cargarEjemplo({ desdeWizard }));
+        return;
+      }
+    }
     if (state.ejecutando) {
       toast('Espera a que termine la generación para cargar el ejemplo.', 'error');
       return;
@@ -2451,6 +2562,10 @@
     if (btnGenerar) btnGenerar.addEventListener('click', generarPlan);
     const btnVerResultados = $('#btn-ver-resultados');
     if (btnVerResultados) btnVerResultados.addEventListener('click', verResultados);
+    $('#form-registro')?.addEventListener('submit', registrarCliente);
+    $('#btn-cerrar-registro')?.addEventListener('click', () => $('#dialog-registro')?.close());
+    $('#form-comprobante')?.addEventListener('submit', enviarComprobante);
+    $('#btn-volver-wizard')?.addEventListener('click', () => { mostrarVista('wizard'); irAPaso(5); });
 
     const btnNuevoResultados = $('#btn-nuevo-proyecto');
     if (btnNuevoResultados) btnNuevoResultados.addEventListener('click', confirmarNuevoProyecto);

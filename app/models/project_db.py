@@ -45,3 +45,38 @@ class Project(Base):
 
     def __repr__(self) -> str:  # pragma: no cover
         return f"<Project id={self.id} titulo={self.titulo!r} estado={self.estado}>"
+
+
+class Customer(Base):
+    __tablename__ = "customers"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_uuid)
+    nombre: Mapped[str] = mapped_column(String(120), nullable=False)
+    email: Mapped[str] = mapped_column(String(254), nullable=False, unique=True, index=True)
+    whatsapp: Mapped[str] = mapped_column(String(30), nullable=False)
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+
+
+class CustomerProject(Base):
+    __tablename__ = "customer_projects"
+
+    customer_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    project_id: Mapped[str] = mapped_column(String(36), primary_key=True, index=True)
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+
+
+class PaymentRequest(Base):
+    __tablename__ = "payment_requests"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_uuid)
+    project_id: Mapped[str] = mapped_column(String(36), nullable=False, unique=True, index=True)
+    customer_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    amount_cop: Mapped[int] = mapped_column(Integer, nullable=False, default=450000)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="pending", index=True)
+    """pending | approved | rejected"""
+    referencia: Mapped[str] = mapped_column(String(120), nullable=False, default="")
+    nota: Mapped[str] = mapped_column(String(600), nullable=False, default="")
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+    actualizado_en: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow, onupdate=_utcnow
+    )

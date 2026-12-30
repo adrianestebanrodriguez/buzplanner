@@ -211,6 +211,8 @@ class ProjectOut(BaseModel):
     estado_pipeline: dict[str, Any]
     creado_en: datetime
     actualizado_en: datetime
+    paid: bool = False
+    payment_status: str = "pending"
 
 
 class StepResponse(BaseModel):

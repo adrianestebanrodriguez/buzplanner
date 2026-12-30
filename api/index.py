@@ -19,6 +19,8 @@ Extras: GET /api/health, GET /api/ejemplo, GET /api/meta.
 from __future__ import annotations
 
 import copy
+import hashlib
+import hmac
 import logging
 import sys
 import time
@@ -34,7 +36,7 @@ if str(ROOT_DIR) not in sys.path:
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request  # noqa: E402
 from fastapi.exceptions import RequestValidationError  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
-from fastapi.responses import FileResponse, JSONResponse  # noqa: E402
+from fastapi.responses import FileResponse, JSONResponse, Response  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 from pydantic import BaseModel, ConfigDict, Field, ValidationError  # noqa: E402
 from sqlalchemy import select  # noqa: E402
@@ -57,7 +59,7 @@ from app.exporters.docx_builder import build_docx  # noqa: E402
 from app.exporters.pdf_builder import build_pdf  # noqa: E402
 from app.finance.calculator import calcular_finanzas  # noqa: E402
 from app.finance.excel_builder import build_excel  # noqa: E402
-from app.models.project_db import Project  # noqa: E402
+from app.models.project_db import Customer, CustomerProject, PaymentRequest, Project  # noqa: E402
 from app.schemas.input_schema import (  # noqa: E402
     ETAPAS,
     MODELOS_NEGOCIO,
@@ -179,6 +181,33 @@ class SimulacionRequest(BaseModel):
     model_config = ConfigDict(extra="allow")
 
 
+class RegistrarClienteRequest(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    nombre: str = Field(min_length=2, max_length=120)
+    email: str = Field(min_length=5, max_length=254)
+    whatsapp: str = Field(min_length=7, max_length=30)
+
+
+class ComprobantePagoRequest(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    referencia: str = Field(default="", max_length=120)
+    nota: str = Field(default="", max_length=600)
+
+
+class EstadoPagoRequest(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    estado: Literal["approved", "rejected"]
+
+
+class AsociarProyectoRequest(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    email: str = Field(min_length=5, max_length=254)
+
+
 # ===========================================================================
 #  Utilidades de estado del pipeline
 # ===========================================================================
@@ -226,8 +255,55 @@ def _invalidar_posteriores(estado: dict[str, Any], conservar: str) -> None:
         estado["meta"]["motores"].pop(clave, None)
 
 
-def _proyecto_out(project: Project) -> dict[str, Any]:
-    return ProjectOut.model_validate(project).model_dump(mode="json")
+def _proyecto_out(project: Project, paid: bool = False, payment_status: str = "pending") -> dict[str, Any]:
+    data = ProjectOut.model_validate(project).model_dump(mode="json")
+    data["paid"] = paid
+    data["payment_status"] = payment_status
+    return data
+
+
+def _payment_status(db: Session, project_id: str) -> tuple[bool, str]:
+    pago = db.execute(select(PaymentRequest).where(PaymentRequest.project_id == project_id)).scalar_one_or_none()
+    if pago is None:
+        return False, "pending"
+    return pago.status == "approved", pago.status
+
+
+def _customer_from_request(request: Request, db: Session) -> Customer:
+    raw = request.cookies.get("customer_session", "")
+    try:
+        customer_id, signature = raw.split(".", 1)
+        expected = hmac.new(settings.session_secret.encode(), customer_id.encode(), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(signature, expected):
+            raise ValueError
+    except (ValueError, AttributeError):
+        raise HTTPException(status_code=401, detail="Regístrate antes de continuar.") from None
+    customer = db.get(Customer, customer_id)
+    if customer is None:
+        raise HTTPException(status_code=401, detail="Tu sesión expiró. Regístrate nuevamente.")
+    return customer
+
+
+def _project_for_customer(request: Request, db: Session, proyecto_id: str) -> tuple[Project, Customer]:
+    customer = _customer_from_request(request, db)
+    association = db.get(CustomerProject, {"customer_id": customer.id, "project_id": proyecto_id})
+    if association is None:
+        raise HTTPException(status_code=404, detail="Proyecto no encontrado.")
+    project = _get_or_404(db, proyecto_id)
+    return project, customer
+
+
+def _set_customer_cookie(response: Response, customer_id: str) -> None:
+    signature = hmac.new(settings.session_secret.encode(), customer_id.encode(), hashlib.sha256).hexdigest()
+    response.set_cookie(
+        "customer_session",
+        f"{customer_id}.{signature}",
+        httponly=True,
+        secure=settings.environment == "production",
+        samesite="lax",
+        max_age=60 * 60 * 24 * 365,
+        path="/",
+    )
 
 
 def _get_or_404(db: Session, proyecto_id: str) -> Project:
@@ -297,6 +373,171 @@ def meta() -> dict[str, Any]:
     }
 
 
+# ===========================================================================
+#  Registro de cliente y sesión
+# ===========================================================================
+@api.post("/api/clientes/registrar", tags=["clientes"])
+def registrar_cliente(payload: RegistrarClienteRequest, db: Session = Depends(get_db)) -> JSONResponse:
+    nombre = payload.nombre.strip()
+    email = payload.email.strip().lower()
+    whatsapp = "".join(ch for ch in payload.whatsapp.strip() if ch.isdigit() or ch == "+")
+    customer = db.execute(select(Customer).where(Customer.email == email)).scalar_one_or_none()
+    if customer is None:
+        customer = Customer(nombre=nombre, email=email, whatsapp=whatsapp)
+        db.add(customer)
+        db.commit()
+        db.refresh(customer)
+    response = JSONResponse(
+        {"cliente": {"id": customer.id, "nombre": customer.nombre, "email": customer.email, "whatsapp": customer.whatsapp}}
+    )
+    _set_customer_cookie(response, customer.id)
+    return response
+
+
+@api.get("/api/clientes/me", tags=["clientes"])
+def cliente_actual(request: Request, db: Session = Depends(get_db)) -> dict[str, Any]:
+    customer = _customer_from_request(request, db)
+    return {"cliente": {"id": customer.id, "nombre": customer.nombre, "email": customer.email, "whatsapp": customer.whatsapp}}
+
+
+# ===========================================================================
+#  Pago manual Bre-B
+# ===========================================================================
+@api.post("/api/proyectos/{proyecto_id}/pago/solicitar", tags=["pagos"])
+def solicitar_pago(request: Request, proyecto_id: str, db: Session = Depends(get_db)) -> dict[str, Any]:
+    project, customer = _project_for_customer(request, db, proyecto_id)
+    if project.estado != "completado":
+        raise HTTPException(status_code=409, detail="Genera el plan completo antes de solicitar el pago.")
+    pago = db.execute(select(PaymentRequest).where(PaymentRequest.project_id == proyecto_id)).scalar_one_or_none()
+    if pago is None:
+        pago = PaymentRequest(project_id=proyecto_id, customer_id=customer.id, amount_cop=450000)
+        db.add(pago)
+        db.commit()
+        db.refresh(pago)
+    return {
+        "pago": {
+            "id": pago.id,
+            "estado": pago.status,
+            "monto_cop": pago.amount_cop,
+            "referencia": pago.referencia,
+            "bre_b_key": settings.bre_b_key or "",
+            "instrucciones": (
+                "Consigna COP $450.000 a la llave Bre-B configurada. Luego registra la referencia de la transferencia."
+                if settings.bre_b_key
+                else "Configura BRE_B_KEY en el servidor antes de mostrar la llave Bre-B al cliente."
+            ),
+        }
+    }
+
+
+@api.post("/api/proyectos/{proyecto_id}/pago/comprobante", tags=["pagos"])
+def registrar_comprobante(
+    request: Request,
+    proyecto_id: str,
+    payload: ComprobantePagoRequest,
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    _project_for_customer(request, db, proyecto_id)
+    pago = db.execute(select(PaymentRequest).where(PaymentRequest.project_id == proyecto_id)).scalar_one_or_none()
+    if pago is None:
+        raise HTTPException(status_code=409, detail="Solicita el pago primero.")
+    if pago.status == "approved":
+        raise HTTPException(status_code=409, detail="Este pago ya fue aprobado.")
+    pago.referencia = payload.referencia.strip()
+    pago.nota = payload.nota.strip()
+    pago.status = "pending"
+    db.commit()
+    db.refresh(pago)
+    return {"pago": {"id": pago.id, "estado": pago.status, "referencia": pago.referencia}}
+
+
+@api.get("/api/proyectos/{proyecto_id}/pago", tags=["pagos"])
+def estado_pago(request: Request, proyecto_id: str, db: Session = Depends(get_db)) -> dict[str, Any]:
+    _project_for_customer(request, db, proyecto_id)
+    pago = db.execute(select(PaymentRequest).where(PaymentRequest.project_id == proyecto_id)).scalar_one_or_none()
+    return {
+        "pago": None
+        if pago is None
+        else {
+            "id": pago.id,
+            "estado": pago.status,
+            "monto_cop": pago.amount_cop,
+            "referencia": pago.referencia,
+        }
+    }
+
+
+def _admin_authorized(request: Request) -> None:
+    if not settings.admin_secret or request.headers.get("x-admin-key") != settings.admin_secret:
+        raise HTTPException(status_code=401, detail="Clave administrativa inválida.")
+
+
+@api.get("/api/admin/pagos", tags=["admin"])
+def listar_pagos_admin(request: Request, db: Session = Depends(get_db)) -> dict[str, Any]:
+    _admin_authorized(request)
+    pagos = db.execute(
+        select(PaymentRequest, Customer, Project)
+        .join(Customer, Customer.id == PaymentRequest.customer_id)
+        .join(Project, Project.id == PaymentRequest.project_id)
+        .order_by(PaymentRequest.creado_en.desc())
+    ).all()
+    return {
+        "pagos": [
+            {
+                "id": pago.id,
+                "project_id": pago.project_id,
+                "project_title": project.titulo,
+                "customer_name": customer.nombre,
+                "email": customer.email,
+                "whatsapp": customer.whatsapp,
+                "estado": pago.status,
+                "monto_cop": pago.amount_cop,
+                "referencia": pago.referencia,
+                "nota": pago.nota,
+                "creado_en": pago.creado_en.isoformat(),
+            }
+            for pago, customer, project in pagos
+        ]
+    }
+
+
+@api.post("/api/admin/pagos/{pago_id}/estado", tags=["admin"])
+def cambiar_estado_pago_admin(
+    request: Request,
+    pago_id: str,
+    payload: EstadoPagoRequest,
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    _admin_authorized(request)
+    pago = db.get(PaymentRequest, pago_id)
+    if pago is None:
+        raise HTTPException(status_code=404, detail="Pago no encontrado.")
+    pago.status = payload.estado
+    db.commit()
+    db.refresh(pago)
+    return {"pago": {"id": pago.id, "project_id": pago.project_id, "estado": pago.status}}
+
+
+@api.post("/api/admin/proyectos/{proyecto_id}/asociar", tags=["admin"])
+def asociar_proyecto_admin(
+    request: Request,
+    proyecto_id: str,
+    payload: AsociarProyectoRequest,
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Asocia un proyecto antiguo a un cliente registrado."""
+    _admin_authorized(request)
+    project = _get_or_404(db, proyecto_id)
+    customer = db.execute(select(Customer).where(Customer.email == payload.email.strip().lower())).scalar_one_or_none()
+    if customer is None:
+        raise HTTPException(status_code=404, detail="Cliente no encontrado.")
+    association = db.get(CustomerProject, {"customer_id": customer.id, "project_id": project.id})
+    if association is None:
+        db.add(CustomerProject(customer_id=customer.id, project_id=project.id))
+        db.commit()
+    return {"asociado": True, "project_id": project.id, "customer_id": customer.id}
+
+
 @api.get("/api/ejemplo", tags=["sistema"])
 def ejemplo() -> dict[str, Any]:
     """Datos de ejemplo (startup colombiana) para autocompletar el formulario."""
@@ -307,7 +548,8 @@ def ejemplo() -> dict[str, Any]:
 #  CRUD del proyecto y borrador
 # ===========================================================================
 @api.post("/api/proyectos/crear", status_code=201, tags=["proyectos"])
-def crear_proyecto(payload: CrearProyectoRequest, db: Session = Depends(get_db)) -> dict[str, Any]:
+def crear_proyecto(request: Request, payload: CrearProyectoRequest, db: Session = Depends(get_db)) -> dict[str, Any]:
+    customer = _customer_from_request(request, db)
     draft = payload.input or {}
     titulo = (payload.titulo or "").strip() or str(draft.get("nombre_proyecto") or "").strip() or "Proyecto sin título"
     estado = _nuevo_estado(draft)
@@ -318,21 +560,38 @@ def crear_proyecto(payload: CrearProyectoRequest, db: Session = Depends(get_db))
         estado_pipeline=estado,
     )
     db.add(project)
+    db.flush()
+    db.add(CustomerProject(customer_id=customer.id, project_id=project.id))
     db.commit()
     db.refresh(project)
     return {"proyecto": _proyecto_out(project)}
 
 
 @api.get("/api/proyectos/{proyecto_id}", tags=["proyectos"])
-def obtener_proyecto(proyecto_id: str, db: Session = Depends(get_db)) -> dict[str, Any]:
-    project = _get_or_404(db, proyecto_id)
-    return {"proyecto": _proyecto_out(project)}
+def obtener_proyecto(request: Request, proyecto_id: str, db: Session = Depends(get_db)) -> dict[str, Any]:
+    project, _ = _project_for_customer(request, db, proyecto_id)
+    paid, status = _payment_status(db, proyecto_id)
+    out = _proyecto_out(project, paid=paid, payment_status=status)
+    if not paid:
+        pipeline = copy.deepcopy(out["estado_pipeline"])
+        for clave in RESULTADOS_ORDEN:
+            pipeline["resultados"][clave] = None
+        pipeline["input_valido"] = None
+        out["estado_pipeline"] = pipeline
+    return {"proyecto": out}
 
 
 @api.get("/api/proyectos", tags=["proyectos"])
-def listar_proyectos(limite: int = Query(default=10, ge=1, le=50), db: Session = Depends(get_db)) -> dict[str, Any]:
+def listar_proyectos(request: Request, limite: int = Query(default=10, ge=1, le=50), db: Session = Depends(get_db)) -> dict[str, Any]:
     """Proyectos recientes (resumen liviano, sin el JSON completo del pipeline)."""
-    filas = db.execute(select(Project).order_by(Project.actualizado_en.desc()).limit(limite)).scalars().all()
+    customer = _customer_from_request(request, db)
+    filas = db.execute(
+        select(Project)
+        .join(CustomerProject, CustomerProject.project_id == Project.id)
+        .where(CustomerProject.customer_id == customer.id)
+        .order_by(Project.actualizado_en.desc())
+        .limit(limite)
+    ).scalars().all()
     return {
         "proyectos": [
             {
@@ -349,9 +608,9 @@ def listar_proyectos(limite: int = Query(default=10, ge=1, le=50), db: Session =
 
 
 @api.put("/api/proyectos/{proyecto_id}/borrador", tags=["proyectos"])
-def guardar_borrador(proyecto_id: str, payload: GuardarBorradorRequest, db: Session = Depends(get_db)) -> dict[str, Any]:
+def guardar_borrador(request: Request, proyecto_id: str, payload: GuardarBorradorRequest, db: Session = Depends(get_db)) -> dict[str, Any]:
     """Autosave del wizard: guarda el borrador crudo sin ejecutar agentes."""
-    project = _get_or_404(db, proyecto_id)
+    project, _ = _project_for_customer(request, db, proyecto_id)
     if len(str(payload.input)) > 250_000:
         raise HTTPException(status_code=413, detail="El borrador excede el tamaño máximo permitido.")
     estado = _estado(project)
@@ -373,13 +632,13 @@ def guardar_borrador(proyecto_id: str, payload: GuardarBorradorRequest, db: Sess
 #  Simulación financiera en vivo (sin LLM, sin persistir)
 # ===========================================================================
 @api.post("/api/proyectos/{proyecto_id}/simular", response_model=SimulacionResponse, tags=["finanzas"])
-def simular(proyecto_id: str, payload: SimulacionRequest, db: Session = Depends(get_db)) -> SimulacionResponse:
+def simular(request: Request, proyecto_id: str, payload: SimulacionRequest, db: Session = Depends(get_db)) -> SimulacionResponse:
     """Calcula VAN, TIR, payback, punto de equilibrio y uso de fondos en vivo.
 
     Devuelve siempre 200 con `disponible=false` y la lista de errores de
     validación cuando los supuestos todavía no permiten calcular.
     """
-    _get_or_404(db, proyecto_id)
+    _project_for_customer(request, db, proyecto_id)
     draft = payload.model_dump()
     try:
         sim = build_simulacion_input(draft)
@@ -393,9 +652,9 @@ def simular(proyecto_id: str, payload: SimulacionRequest, db: Session = Depends(
 #  Pipeline por pasos
 # ===========================================================================
 @api.post("/api/proyectos/{proyecto_id}/paso-1", tags=["pipeline"])
-def paso_1(proyecto_id: str, payload: PasoRequest | None = None, db: Session = Depends(get_db)) -> dict[str, Any]:
+def paso_1(request: Request, proyecto_id: str, payload: PasoRequest | None = None, db: Session = Depends(get_db)) -> dict[str, Any]:
     """Agente 1 · Ingesta y validación (Mistral con fallback a Qwen)."""
-    project = _get_or_404(db, proyecto_id)
+    project, _ = _project_for_customer(request, db, proyecto_id)
     estado = _estado(project)
     if payload is not None and payload.input is not None:
         estado["input"] = copy.deepcopy(payload.input)
@@ -429,9 +688,9 @@ def paso_1(proyecto_id: str, payload: PasoRequest | None = None, db: Session = D
 
 
 @api.post("/api/proyectos/{proyecto_id}/paso-2", tags=["pipeline"])
-def paso_2(proyecto_id: str, db: Session = Depends(get_db)) -> dict[str, Any]:
+def paso_2(request: Request, proyecto_id: str, db: Session = Depends(get_db)) -> dict[str, Any]:
     """Agente 2 · Investigación de mercado con Gemini + Search Grounding."""
-    project = _get_or_404(db, proyecto_id)
+    project, _ = _project_for_customer(request, db, proyecto_id)
     estado = _estado(project)
     data = _input_validado(estado)
     extraccion_cruda = estado["resultados"].get("extraccion")
@@ -461,9 +720,9 @@ def paso_2(proyecto_id: str, db: Session = Depends(get_db)) -> dict[str, Any]:
 
 
 @api.post("/api/proyectos/{proyecto_id}/paso-3", tags=["pipeline"])
-def paso_3(proyecto_id: str, db: Session = Depends(get_db)) -> dict[str, Any]:
+def paso_3(request: Request, proyecto_id: str, db: Session = Depends(get_db)) -> dict[str, Any]:
     """Motor financiero determinista (100 % Python, sin LLM)."""
-    project = _get_or_404(db, proyecto_id)
+    project, _ = _project_for_customer(request, db, proyecto_id)
     estado = _estado(project)
     data = _input_validado(estado)
 
@@ -486,9 +745,9 @@ def paso_3(proyecto_id: str, db: Session = Depends(get_db)) -> dict[str, Any]:
 
 
 @api.post("/api/proyectos/{proyecto_id}/paso-4", tags=["pipeline"])
-def paso_4(proyecto_id: str, db: Session = Depends(get_db)) -> dict[str, Any]:
+def paso_4(request: Request, proyecto_id: str, db: Session = Depends(get_db)) -> dict[str, Any]:
     """Agentes 4 y 5 · Estrategia (NVIDIA Build) + redacción y auditoría (Mistral)."""
-    project = _get_or_404(db, proyecto_id)
+    project, _ = _project_for_customer(request, db, proyecto_id)
     estado = _estado(project)
     data = _input_validado(estado)
 
@@ -543,9 +802,9 @@ def paso_4(proyecto_id: str, db: Session = Depends(get_db)) -> dict[str, Any]:
 #  Edición humana de capítulos y pitch (re-auditoría determinista)
 # ===========================================================================
 @api.put("/api/proyectos/{proyecto_id}/editorial", tags=["pipeline"])
-def actualizar_editorial(proyecto_id: str, payload: EditorialUpdateRequest, db: Session = Depends(get_db)) -> dict[str, Any]:
+def actualizar_editorial(request: Request, proyecto_id: str, payload: EditorialUpdateRequest, db: Session = Depends(get_db)) -> dict[str, Any]:
     """Guarda la edición humana de capítulos/pitch y recalcula la auditoría."""
-    project = _get_or_404(db, proyecto_id)
+    project, _ = _project_for_customer(request, db, proyecto_id)
     estado = _estado(project)
     data = _input_validado(estado)
 
@@ -660,13 +919,17 @@ def _borrar_archivo_temporal(ruta: str) -> None:
 
 @api.get("/api/proyectos/{proyecto_id}/export", tags=["exportables"])
 def exportar_proyecto(
+    request: Request,
     proyecto_id: str,
     background_tasks: BackgroundTasks,
     formato: Literal["docx", "xlsx", "pdf"] = Query(default="docx", description="Formato del entregable"),
     db: Session = Depends(get_db),
 ) -> FileResponse:
     """Genera el entregable solicitado en el directorio temporal y lo descarga."""
-    project = _get_or_404(db, proyecto_id)
+    project, _ = _project_for_customer(request, db, proyecto_id)
+    paid, _ = _payment_status(db, proyecto_id)
+    if not paid:
+        raise HTTPException(status_code=402, detail="Paga COP $450.000 y espera la aprobación para descargar.")
     estado = _estado(project)
     if not (estado.get("input_valido") or estado.get("input")):
         raise HTTPException(status_code=400, detail="El proyecto no tiene datos guardados.")

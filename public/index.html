@@ -517,7 +517,7 @@
                 </ol>
                 <div class="error-ejecucion" id="error-ejecucion" role="alert" hidden></div>
                 <div class="acciones-post" id="acciones-post-pipeline" hidden>
-                  <button type="button" class="btn btn-primary btn-lg" id="btn-ver-resultados">Revisar plan y exportar</button>
+                  <button type="button" class="btn btn-primary btn-lg" id="btn-ver-resultados">Pagar COP $450.000 y desbloquear</button>
                   <p class="ayuda">Tu plan quedó guardado. Puedes volver cuando quieras.</p>
                 </div>
               </div>
@@ -555,6 +555,34 @@
             <p id="guia-texto">Describe el proyecto con claridad. Un inversionista debe entender en 30 segundos qué haces y para quién.</p>
           </div>
         </aside>
+      </div>
+    </section>
+    <!-- =====================================================================
+         VISTA · PAGO MANUAL BRE-B
+         ===================================================================== -->
+    <section id="vista-pago" class="vista" aria-labelledby="pago-titulo" hidden>
+      <div class="card res-card" style="max-width:760px;margin:48px auto;">
+        <p class="eyebrow">Pago manual por Bre-B</p>
+        <h1 id="pago-titulo">Paga COP $450.000 para desbloquear tu plan</h1>
+        <p>Tu plan completo quedó generado internamente. Después de consignar a la llave Bre-B, registra la referencia. El proyecto se desbloquea cuando yo confirme la transferencia.</p>
+        <div class="export-card">
+          <h2>Llave Bre-B</h2>
+          <p id="pago-breb-key" style="font-size:1.25rem;font-weight:800;">Cargando llave…</p>
+          <p>Valor exacto: <strong>COP $450.000</strong></p>
+        </div>
+        <form id="form-comprobante" novalidate>
+          <div class="campo">
+            <label for="pago-referencia">Referencia de la transferencia</label>
+            <input type="text" id="pago-referencia" maxlength="120" required placeholder="Número de referencia o comprobante">
+          </div>
+          <div class="campo">
+            <label for="pago-nota">Nota adicional (opcional)</label>
+            <textarea id="pago-nota" maxlength="600" rows="3" placeholder="Fecha, banco, nombre desde el que pagaste…"></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary" id="btn-enviar-comprobante">Enviar comprobante</button>
+        </form>
+        <p id="pago-estado" role="status" aria-live="polite"></p>
+        <button type="button" class="btn btn-secondary" id="btn-volver-wizard">Volver al asistente</button>
       </div>
     </section>
     <!-- =====================================================================
@@ -727,6 +755,28 @@
       <p>Cálculos financieros deterministas en Python. Investigación y redacción asistidas por IA con revisión humana.</p>
     </div>
   </footer>
+
+  <dialog id="dialog-registro" class="card" style="max-width:560px;">
+    <form id="form-registro" novalidate>
+      <h2>Regístrate para crear tu plan</h2>
+      <p>Necesito nombre, correo y WhatsApp para asociar el proyecto y contactarte sobre el pago.</p>
+      <div class="campo">
+        <label for="registro-nombre">Nombre completo</label>
+        <input type="text" id="registro-nombre" required minlength="2" maxlength="120" autocomplete="name">
+      </div>
+      <div class="campo">
+        <label for="registro-email">Correo</label>
+        <input type="email" id="registro-email" required maxlength="254" autocomplete="email">
+      </div>
+      <div class="campo">
+        <label for="registro-whatsapp">WhatsApp</label>
+        <input type="tel" id="registro-whatsapp" required minlength="7" maxlength="30" autocomplete="tel" placeholder="+57 300 000 0000">
+      </div>
+      <button type="submit" class="btn btn-primary" id="btn-registro">Registrarme</button>
+      <button type="button" class="btn btn-ghost" id="btn-cerrar-registro">Cancelar</button>
+      <p id="registro-estado" role="status" aria-live="polite"></p>
+    </form>
+  </dialog>
 
   <div id="anuncios" class="sr-only" aria-live="polite" aria-atomic="true"></div>
   <div id="toast" class="toast" role="status" hidden></div>
